@@ -33,9 +33,10 @@ export function agentmailConfigured(): boolean {
   return Boolean(process.env.AGENTMAIL_API_KEY);
 }
 
-/** Username of the shared suite inbox (address <username>@agentmail.to). */
-export function suiteInboxUsername(): string {
-  return process.env.AGENTMAIL_INBOX ?? 'auslan-ds-qa';
+/** Address of the shared suite inbox. AGENTMAIL_INBOX may be a full address or just a username. */
+export function suiteInboxAddress(): string {
+  const value = (process.env.AGENTMAIL_INBOX || 'auslan-ds-qa').trim();
+  return value.includes('@') ? value : `${value}@${DEFAULT_DOMAIN}`;
 }
 
 type Json = Record<string, unknown>;
@@ -63,7 +64,12 @@ export class AgentMail {
   }
 
   /** Calls the API, retrying 429s after Retry-After (docs give no numeric limits). */
-  private async call(method: string, path: string, body?: Json): Promise<{ status: number; json: Json }> {
+  private async call(
+    method: string,
+    path: string,
+    body?: Json,
+    allow: number[] = [404],
+  ): Promise<{ status: number; json: Json }> {
     for (let attempt = 0; ; attempt++) {
       const res = await fetch(`${BASE_URL}${path}`, {
         method,
@@ -77,19 +83,26 @@ export class AgentMail {
       }
       const text = await res.text();
       const json = text ? (JSON.parse(text) as Json) : {};
-      if (!res.ok && res.status !== 404) {
+      if (!res.ok && !allow.includes(res.status)) {
         throw new Error(`AgentMail ${method} ${path} failed: ${res.status} ${text.slice(0, 300)}`);
       }
       return { status: res.status, json };
     }
   }
 
-  /** Returns the inbox for <username>@agentmail.to, creating it on first use. */
-  async ensureInbox(username = suiteInboxUsername()): Promise<Inbox> {
-    const address = `${username}@${DEFAULT_DOMAIN}`;
-    const existing = await this.call('GET', `/inboxes/${encodeURIComponent(address)}`);
+  /**
+   * Returns the inbox for this address, creating it on first use. A key scoped
+   * to message access gets 403 on inbox lookups; the address is then used as the
+   * inbox id (the API accepts either) and the inbox must already exist.
+   */
+  async ensureInbox(address = suiteInboxAddress()): Promise<Inbox> {
+    const [username, domain] = address.split('@');
+    const existing = await this.call('GET', `/inboxes/${encodeURIComponent(address)}`, undefined, [403, 404]);
+    if (existing.status === 403) {
+      return { inboxId: address, email: address };
+    }
     const found = existing.status === 404
-      ? (await this.call('POST', '/inboxes', { username, client_id: `auslan-ds-${username}` })).json
+      ? (await this.call('POST', '/inboxes', { username, domain, client_id: `auslan-ds-${username}` })).json
       : existing.json;
     return { inboxId: String(found.inbox_id), email: String(found.email ?? address) };
   }

@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { AgentMail, agentmailConfigured, suiteInboxUsername } from '../../src/utils/agentmail';
+import { AgentMail, agentmailConfigured, suiteInboxAddress } from '../../src/utils/agentmail';
 
 // Checks the AgentMail setup the email-based auth specs rely on. No browser,
 // nothing on canary. Skips when AGENTMAIL_API_KEY is not set.
@@ -10,7 +10,7 @@ test.describe('AgentMail setup', () => {
     const mail = new AgentMail();
     const inbox = await mail.ensureInbox();
 
-    expect(inbox.email).toBe(`${suiteInboxUsername()}@agentmail.to`);
+    expect(inbox.email.toLowerCase()).toBe(suiteInboxAddress().toLowerCase());
     const again = await mail.ensureInbox();
     expect(again.inboxId).toBe(inbox.inboxId); // reused, not a second inbox
 
