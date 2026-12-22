@@ -1,6 +1,6 @@
 # Auslan DS — Playwright TypeScript
 
-Automation suite for Auslan Digital Services (canary): 101 tests across 23 spec files.
+Automation suite for Auslan Digital Services (canary): 105 tests across 25 spec files.
 
 ## Coverage
 
@@ -34,9 +34,18 @@ Automation suite for Auslan Digital Services (canary): 101 tests across 23 spec 
 | 6 | Search returns the invited interpreter, not unrelated ones |
 | 7 | Bulk invite keeps every selected interpreter listed |
 | 8 | Rapid toggling (8 clicks) leaves no missing or duplicate rows |
-| 9 (TC14) | An interpreter invited from the OFF list who fails a Recommended filter stays listed when it is turned ON. **Marked `test.fail()`: known defect DCD-325** (on canary the interpreter is hidden). The interpreter is picked at run time; the test skips if none on the first OFF page fails a filter |
+| 9 (TC14) | An interpreter invited from the OFF list who fails a Recommended filter stays listed when it is turned ON. **Marked `test.fail()`: known defect DCD-325** (on canary the interpreter is hidden). The interpreter is the `TEST_INTERPRETER_EMAILS` account that is listed with Recommended OFF but not ON (the QLD-based 4th account); the test skips if there is none |
 
 Each group creates a fresh booking, so it does not depend on leftover data.
+
+### Test interpreters
+
+Specs only ever invite or assign the interpreter accounts in `TEST_INTERPRETER_EMAILS`, never whoever is in the list, so real interpreters get no emails or texts. Names are looked up by exact email at run time (`src/utils/test-interpreters.ts`). In order:
+
+- 1–3 pass the Recommended filters for suite bookings: VIC, Auslan, onsite, and skill level 3 on the Aged Care assignment types (suite bookings are Aged Care / CHSP-RAS Assessment). New interpreters start at level 0 everywhere and are excluded until that's raised.
+- 4 is the same but based in QLD, so it fails Recommended (TC14).
+
+Unverified or disabled accounts are not listed at all. When too few of these accounts are listed, the lifecycle, DCD-224 and booking-edit specs skip with a reason instead of failing.
 
 Tests create real bookings, invitations and signups on the target environment.
 
@@ -72,6 +81,9 @@ npm run report                             # open last HTML report
 | `AGENTMAIL_API_KEY` | No | None. Lets specs read the app's emails through AgentMail; email specs skip without it |
 | `AGENTMAIL_INBOX` | No | `auslan-ds-qa`. Shared inbox: a full address or a username (`<name>@agentmail.to`); created on first use if missing |
 | `CANARY_EMAIL_WORKS` | No | Unset. Set `true` to run the throwaway-account steps that wait for an email (skipped while canary isn't delivering email) |
+| `TEST_INTERPRETER_EMAILS` | No | None. Comma-separated emails of our own test interpreter accounts (see Test interpreters); interpreter specs skip without enough of them |
+| `TEST_INTERPRETER_PASSWORD` | No | None. Password of those accounts, only for signing in as them by hand |
+| `API_URL` | No | Canary API (`src/constants.ts`). Used to look up test interpreters by email |
 | `HEADLESS` | No | `true` (set `false` for headed) |
 
 Generated signup emails use the `TEST_EMAIL` domain with a timestamp suffix.
