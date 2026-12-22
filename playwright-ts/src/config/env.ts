@@ -26,3 +26,15 @@ export const env = {
   testPhone: process.env.TEST_PHONE ?? '0400000000',
   headless: process.env.HEADLESS !== 'false',
 };
+
+export type RoleKey = 'ADMIN' | 'BOOKING_OFFICER' | 'INTERPRETER' | 'ORG_REP' | 'CLIENT';
+
+/**
+ * Optional per-role credentials for role-access specs (<ROLE>_EMAIL / <ROLE>_PASSWORD).
+ * Returns undefined when either is unset, so the spec skips that role instead of failing.
+ */
+export function roleCredentials(role: RoleKey): { email: string; password: string } | undefined {
+  const email = process.env[`${role}_EMAIL`];
+  const password = process.env[`${role}_PASSWORD`];
+  return email && password ? { email, password } : undefined;
+}

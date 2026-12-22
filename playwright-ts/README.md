@@ -1,6 +1,6 @@
 # Auslan DS — Playwright TypeScript
 
-Automation suite for Auslan Digital Services (canary): 48 tests across 16 spec files.
+Automation suite for Auslan Digital Services (canary): 66 tests across 17 spec files.
 
 ## Coverage
 
@@ -8,6 +8,7 @@ Automation suite for Auslan Digital Services (canary): 48 tests across 16 spec f
 |------|------|-------|
 | Auth | `login.spec.ts` | Login with valid credentials |
 | Auth (negative) | `auth-negative.spec.ts` | 14 tests: form validation, rejected credentials, signed-out redirects, logout + Back, login URL when signed in |
+| Role access | `role-access.spec.ts` | 18 tests: New Booking, create booking by URL, User Management and Reports per role. A role without credentials is skipped |
 | Booking validation | `booking-validation.spec.ts` | 8 tests: interpreter count limits, date range, end before start, required-field toast, note length, Terms not accepted. Nothing is submitted |
 | Bookings | `ndis-booking`, `over65-booking`, `org-representative-booking`, `recurring-booking` | Create bookings by client type, recurring with linked bookings |
 | Booking actions | `duplicate-ndis-booking`, `cancel-booking`, `update-appointment-date`, `assign-interpreter` | Duplicate, cancel (No Charge), change date, assign interpreter |
@@ -58,6 +59,7 @@ npm run report                             # open last HTML report
 | `APP_URL` | No | Canary logout URL |
 | `SIGNUP_PASSWORD` | No | `TEST_PASSWORD` (password for accounts the signup specs create) |
 | `TEST_PHONE` | No | `0400000000` (placeholder mobile for signup/contact forms) |
+| `<ROLE>_EMAIL` / `<ROLE>_PASSWORD` | No | None. Logins for `role-access.spec.ts`; `<ROLE>` is `ADMIN`, `BOOKING_OFFICER`, `INTERPRETER`, `ORG_REP` or `CLIENT` |
 | `HEADLESS` | No | `true` (set `false` for headed) |
 
 Generated signup emails use the `TEST_EMAIL` domain with a timestamp suffix.
@@ -88,4 +90,4 @@ src/
 
 CircleCI uses `mcr.microsoft.com/playwright:v1.66.0-noble` (keep it in step with `@playwright/test` in `package-lock.json`), runs `npm ci` + `npx playwright test` on the `canary` branch and nightly. See [`.circleci/config.yml`](../.circleci/config.yml).
 
-Set `TEST_EMAIL` and `TEST_PASSWORD` as CircleCI project environment variables. Failure traces record typed values, so keep CircleCI artifacts private.
+Set `TEST_EMAIL` and `TEST_PASSWORD` as CircleCI project environment variables, plus the `<ROLE>_*` pairs for any roles to cover. Failure traces record typed values, so keep CircleCI artifacts private.
