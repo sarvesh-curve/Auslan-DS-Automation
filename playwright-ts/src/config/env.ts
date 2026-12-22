@@ -1,6 +1,6 @@
 import dotenv from 'dotenv';
 import path from 'path';
-import { APP_URL as DEFAULT_APP_URL } from '../constants';
+import { API_URL as DEFAULT_API_URL, APP_URL as DEFAULT_APP_URL } from '../constants';
 
 dotenv.config({ path: path.resolve(__dirname, '../../.env') });
 
@@ -18,6 +18,7 @@ const testPassword = required('TEST_PASSWORD');
 
 export const env = {
   appUrl: process.env.APP_URL ?? DEFAULT_APP_URL,
+  apiUrl: process.env.API_URL ?? DEFAULT_API_URL,
   testEmail,
   testPassword,
   /** Password given to accounts created by the signup specs. */
@@ -26,12 +27,13 @@ export const env = {
   testPhone: process.env.TEST_PHONE ?? '0400000000',
   headless: process.env.HEADLESS !== 'false',
   /**
-   * Display names of the team's own test interpreter accounts (TEST_INTERPRETERS, comma separated).
-   * Specs only ever invite or assign these, so real interpreters never get emails or texts.
+   * Emails of our own test interpreter accounts (TEST_INTERPRETER_EMAILS, comma separated), all on
+   * a mailbox the team reads. Specs only ever invite or assign these, so real interpreters never
+   * get emails or texts. See src/utils/test-interpreters.ts.
    */
-  testInterpreters: (process.env.TEST_INTERPRETERS ?? '')
+  testInterpreterEmails: (process.env.TEST_INTERPRETER_EMAILS ?? '')
     .split(',')
-    .map((name) => name.trim())
+    .map((email) => email.trim().toLowerCase())
     .filter(Boolean),
 };
 
