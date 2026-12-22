@@ -1,5 +1,6 @@
 import { test, expect, Page } from '@playwright/test';
 import { ASSIGNED_MSG, STATUS_ALLOCATED } from '../../src/constants';
+import { env } from '../../src/config/env';
 import { BookingDetailsPage } from '../../src/pages/booking-details.page';
 import { BookingPage } from '../../src/pages/booking.page';
 import { InterpreterInvitePage } from '../../src/pages/interpreter-invite.page';
@@ -13,7 +14,9 @@ async function bookingTime(page: Page): Promise<string> {
 
 // Edit wizard on a fresh booking with one interpreter assigned (Allocated).
 // The update is never confirmed, so the booking keeps its original details.
+// Only our own test interpreters (TEST_INTERPRETERS in .env) are assigned.
 test.describe.serial('Edit an allocated booking', () => {
+  test.skip(!env.testInterpreters.length, 'TEST_INTERPRETERS needs at least 1 test interpreter name');
   let page: Page;
   let details: BookingDetailsPage;
   let originalTime: string;
@@ -25,8 +28,8 @@ test.describe.serial('Edit an allocated booking', () => {
     details = new BookingDetailsPage(page);
     await invitePage.setRecommended(true);
 
-    const [interpreter] = await invitePage.availableInterpreters(1);
-    if (!interpreter) throw new Error('No available interpreter in the Recommended list');
+    const [interpreter] = await invitePage.availableInterpreters(env.testInterpreters, 1);
+    if (!interpreter) throw new Error('No available TEST_INTERPRETERS entry in the Recommended list');
     await invitePage.assignAndSave([interpreter]);
     await invitePage.expectToast(ASSIGNED_MSG);
     await details.verifyBookingStatus(STATUS_ALLOCATED);
@@ -35,8 +38,13 @@ test.describe.serial('Edit an allocated booking', () => {
 
   test.afterAll(async () => {
     // TC02 ends on the booking-job screen; Cancelled No Charge releases the interpreter.
-    await details.clickCancelBooking().catch(() => undefined);
-    await page.close();
+    // details is unset when beforeAll failed before the booking was opened: nothing to cancel then.
+    if (details) {
+      await details.clickCancelBooking().catch((error) => {
+        console.error(`Cleanup failed: edit-spec booking not cancelled, an interpreter may still be booked.\n${error}`);
+      });
+    }
+    await page?.close();
   });
 
   test('TC01 the Recurring option is not offered when editing', async () => {

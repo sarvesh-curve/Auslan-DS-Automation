@@ -27,9 +27,22 @@ export class InterpreterInvitePage extends BasePage {
     return this.page.locator(InterpreterInvitePage.ROWS);
   }
 
-  /** Rows whose name cell matches exactly (names are unique within the list). */
+  /** Rows whose name cell matches exactly, so "Ali Interpreter" never matches "Khali Interpreter". */
   private row(name: string): Locator {
-    return this.rows().filter({ hasText: name });
+    const escaped = name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    return this.rows().filter({
+      has: this.page.locator('td:nth-child(3)', { hasText: new RegExp(`^\\s*${escaped}\\s*$`) }),
+    });
+  }
+
+  /** The single row for this interpreter; throws if they are not listed, so callers cannot pass on a missing row. */
+  private async listedRow(name: string): Promise<Locator> {
+    const row = this.row(name);
+    const count = await row.count();
+    if (count !== 1) {
+      throw new Error(`Expected exactly one row for "${name}" in the interpreter list, found ${count}`);
+    }
+    return row;
   }
 
   private isNearbyResponse(recommended?: boolean) {
@@ -56,12 +69,14 @@ export class InterpreterInvitePage extends BasePage {
     if ((await this.isRecommendedOn()) === on) {
       return this;
     }
+    const oldRow = (await this.rows().count()) ? await this.rows().first().elementHandle() : null;
     const refetched = this.page.waitForResponse(this.isNearbyResponse(on));
     await this.page.locator(`${InterpreterInvitePage.RECOMMENDED} .toggle-slider`).click();
     await refetched;
-    // The old rows are still in the DOM when the response lands; let the new list render.
-    await this.page.waitForLoadState('networkidle');
-    await this.waitForTimeout(MEDIUM_WAIT);
+    // The list is re-rendered from the response: wait for the old rows to go, then for the new ones.
+    if (oldRow) {
+      await this.page.waitForFunction((el) => !el.isConnected, oldRow);
+    }
     await this.waitForList();
     return this;
   }
@@ -90,7 +105,7 @@ export class InterpreterInvitePage extends BasePage {
 
   /** The status cell shows an icon (img with a src) once someone is invited/assigned. */
   async hasStatusIcon(name: string): Promise<boolean> {
-    const img = this.row(name).first().locator('td').nth(1).locator('img');
+    const img = (await this.listedRow(name)).locator('td').nth(1).locator('img');
     if (!(await img.count())) return false;
     const src = await img.first().getAttribute('src');
     return !!src && src.trim().length > 0;
@@ -114,7 +129,7 @@ export class InterpreterInvitePage extends BasePage {
 
   async selectInterpreters(names: string[]): Promise<this> {
     for (const name of names) {
-      const checkbox = this.row(name).first().locator('md-checkbox').first();
+      const checkbox = (await this.listedRow(name)).locator('md-checkbox').first();
       await checkbox.scrollIntoViewIfNeeded();
       await checkbox.click();
     }
@@ -148,7 +163,8 @@ export class InterpreterInvitePage extends BasePage {
 
   /** Unassigns the accepted interpreter in slot N (1-based) and saves. */
   async unassignSlotAndSave(slot: number): Promise<this> {
-    await this.page.locator(`button[name='unassingBtn_${slot}']`).click(); // app's own spelling
+    // The app also renders hidden copies of this button; target the visible one (app's own spelling).
+    await this.page.locator(`button[name='unassingBtn_${slot}']:visible`).click();
     return this.save(InterpreterInvitePage.UNASSIGN_API);
   }
 
@@ -182,9 +198,12 @@ export class InterpreterInvitePage extends BasePage {
     return this.page.locator(InterpreterInvitePage.AUTO_INVITE_BTN).isVisible();
   }
 
-  /** File name of the status icon, e.g. "invited.svg"; "" when there is no relationship yet. */
+  /**
+   * File name of the status icon, e.g. "invited.svg"; "" when there is no relationship yet.
+   * Throws when the interpreter is not listed, so "" never means "row missing".
+   */
   async statusIcon(name: string): Promise<string> {
-    const img = this.row(name).first().locator('td').nth(1).locator('img');
+    const img = (await this.listedRow(name)).locator('td').nth(1).locator('img');
     if (!(await img.count())) return '';
     const src = (await img.first().getAttribute('src')) ?? '';
     return src.split('/').pop() ?? '';
@@ -196,11 +215,11 @@ export class InterpreterInvitePage extends BasePage {
   }
 
   /**
-   * Names on the current page with no relationship to this booking and not
-   * greyed out (blocked, booked or blocked out). Every suite booking uses the
-   * same time slot, so fixed names can be left "booked" by an earlier run.
+   * Test interpreters (from `pool`) on the current page with no relationship to
+   * this booking and not greyed out (blocked, booked or blocked out). Every suite
+   * booking uses the same time slot, so a name can be left "booked" by an earlier run.
    */
-  async availableInterpreters(count: number, exclude: string[] = []): Promise<string[]> {
+  async availableInterpreters(pool: string[], count: number, exclude: string[] = []): Promise<string[]> {
     const names = await this.page
       .locator('tbody tr.full-opacity:has(md-checkbox)')
       .evaluateAll((rows) =>
@@ -211,6 +230,6 @@ export class InterpreterInvitePage extends BasePage {
           })
           .map((r) => (r.querySelectorAll('td')[2]?.textContent ?? '').trim()),
       );
-    return names.filter((n) => n && !exclude.includes(n)).slice(0, count);
+    return names.filter((n) => pool.includes(n) && !exclude.includes(n)).slice(0, count);
   }
 }

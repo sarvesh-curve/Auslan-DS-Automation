@@ -8,13 +8,16 @@ import {
   STATUS_REQUESTED,
   UNASSIGNED_MSG,
 } from '../../src/constants';
+import { env } from '../../src/config/env';
 import { BookingDetailsPage } from '../../src/pages/booking-details.page';
 import { InterpreterInvitePage } from '../../src/pages/interpreter-invite.page';
 import { loginAndCreateBooking, openNewestBooking } from '../../src/utils/booking-flow';
 
 // One fresh booking needing one Auslan interpreter, taken through
 // invite -> decline -> assign -> unassign. Staged actions are sent on Save.
+// Only our own test interpreters (TEST_INTERPRETERS in .env) are invited or assigned.
 test.describe.serial('Interpreter lifecycle on a booking', () => {
+  test.skip(env.testInterpreters.length < 3, 'TEST_INTERPRETERS needs at least 3 test interpreter names');
   let page: Page;
   let invitePage: InterpreterInvitePage;
   let details: BookingDetailsPage;
@@ -29,9 +32,11 @@ test.describe.serial('Interpreter lifecycle on a booking', () => {
     details = new BookingDetailsPage(page);
     await invitePage.setRecommended(true);
 
-    const picked = await invitePage.availableInterpreters(3);
+    const picked = await invitePage.availableInterpreters(env.testInterpreters, 3);
     if (picked.length < 3) {
-      throw new Error(`Need 3 available interpreters in the Recommended list, found ${picked.length}`);
+      throw new Error(
+        `Need 3 available TEST_INTERPRETERS in the Recommended list, found ${picked.length}: ${picked.join(', ')}`,
+      );
     }
     [invitee, assignee, extra] = picked;
   });
@@ -39,8 +44,13 @@ test.describe.serial('Interpreter lifecycle on a booking', () => {
   test.afterAll(async () => {
     // Cancelled No Charge unassigns everyone, so a failed run does not leave an
     // interpreter "booked" for the shared time slot the suite uses.
-    await details.clickCancelBooking().catch(() => undefined);
-    await page.close();
+    // details is unset when beforeAll failed before the booking was opened: nothing to cancel then.
+    if (details) {
+      await details.clickCancelBooking().catch((error) => {
+        console.error(`Cleanup failed: lifecycle booking not cancelled, an interpreter may still be booked.\n${error}`);
+      });
+    }
+    await page?.close();
   });
 
   test('TC01 Save stays disabled until an action is staged', async () => {
@@ -71,7 +81,7 @@ test.describe.serial('Interpreter lifecycle on a booking', () => {
     await details.verifyBookingStatus(STATUS_ALLOCATED);
     await expect.poll(() => invitePage.statusIcon(assignee)).toBe('accepted.svg');
     await expect(invitePage.slots()).toContainText(assignee);
-    await expect(page.locator("button[name='unassingBtn_1']")).toBeVisible();
+    await expect(page.locator("button[name='unassingBtn_1']:visible")).toBeVisible();
   });
 
   test('TC05 with no open slot, ticking another interpreter offers Auto Invite, not Assign', async () => {

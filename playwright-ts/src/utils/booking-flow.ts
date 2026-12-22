@@ -1,5 +1,4 @@
 import { expect, Page } from '@playwright/test';
-import { MEDIUM_WAIT } from '../constants';
 import { env } from '../config/env';
 import { DashboardPage } from '../pages/dashboard.page';
 import { InterpreterInvitePage } from '../pages/interpreter-invite.page';
@@ -48,13 +47,15 @@ async function requireJobNumbers(page: Page): Promise<number[]> {
 async function sortJobsDescending(page: Page): Promise<void> {
   const header = page.getByText('Job', { exact: true });
   for (let attempt = 0; attempt < 3; attempt++) {
+    const oldRow = await page.locator('tbody tr').first().elementHandle();
     const refreshed = page.waitForResponse(
       (r) => r.url().includes('/api/v1/bookings') && r.url().includes('sort=job') && r.ok(),
     );
     await header.click();
     const response = await refreshed;
-    await page.waitForLoadState('networkidle');
-    await page.waitForTimeout(MEDIUM_WAIT);
+    // The table is re-rendered from the response: wait for the old rows to go, then for the new ones.
+    if (oldRow) await page.waitForFunction((el) => !el.isConnected, oldRow);
+    await page.locator('tbody tr').first().waitFor();
     if (!response.url().includes('direction=desc')) continue;
     const ids = await requireJobNumbers(page);
     if (ids.every((id, i) => i === 0 || ids[i - 1] > id)) return;

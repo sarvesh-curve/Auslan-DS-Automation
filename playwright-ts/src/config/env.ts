@@ -25,6 +25,14 @@ export const env = {
   /** Placeholder mobile for signup and contact forms. */
   testPhone: process.env.TEST_PHONE ?? '0400000000',
   headless: process.env.HEADLESS !== 'false',
+  /**
+   * Display names of the team's own test interpreter accounts (TEST_INTERPRETERS, comma separated).
+   * Specs only ever invite or assign these, so real interpreters never get emails or texts.
+   */
+  testInterpreters: (process.env.TEST_INTERPRETERS ?? '')
+    .split(',')
+    .map((name) => name.trim())
+    .filter(Boolean),
 };
 
 export type RoleKey = 'ADMIN' | 'BOOKING_OFFICER' | 'INTERPRETER' | 'ORG_REP' | 'CLIENT';

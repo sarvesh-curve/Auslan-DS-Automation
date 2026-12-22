@@ -6,7 +6,7 @@ import { LoginPage } from '../../src/pages/login.page';
 // Session behaviour as Administrator. Nothing here changes the account:
 // - reset uses an email that is not registered,
 // - the screen lock is only unlocked with the right password (failed attempts
-//   accumulate on the shared account and 5 lock it for 30 minutes),
+//   count towards locking the shared account),
 // - the change-password form is never submitted.
 
 const RESET_MSG =
