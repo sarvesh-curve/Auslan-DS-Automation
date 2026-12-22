@@ -30,7 +30,7 @@ Automation suite for Auslan Digital Services (canary): 80 tests across 19 spec f
 | 6 | Search returns the invited interpreter, not unrelated ones |
 | 7 | Bulk invite keeps every selected interpreter listed |
 | 8 | Rapid toggling (8 clicks) leaves no missing or duplicate rows |
-| 9 (TC14) | An interpreter invited from the OFF list who fails a Recommended filter stays listed when it is turned ON. **Marked `test.fail()`: known DCD-224 defect** (on canary the interpreter is hidden). The interpreter is picked at run time; the test skips if none on the first OFF page fails a filter |
+| 9 (TC14) | An interpreter invited from the OFF list who fails a Recommended filter stays listed when it is turned ON. **Marked `test.fail()`: known defect DCD-325** (on canary the interpreter is hidden). The interpreter is picked at run time; the test skips if none on the first OFF page fails a filter |
 
 Each group creates a fresh booking, so it does not depend on leftover data.
 

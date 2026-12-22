@@ -109,10 +109,10 @@ test.describe.serial('DCD-224 interpreter outside the Recommended filters', () =
   });
 
   test('TC14 interpreter invited with Recommended OFF stays listed when it is turned ON', async () => {
-    // Known defect, seen on canary 2026-12-22 (booking 264702): a QLD interpreter
+    // Known defect DCD-325, seen on canary 2026-12-22 (booking 264702): a QLD interpreter
     // invited to a VIC onsite booking is hidden once Recommended is ON. Remove
     // test.fail() when the API keeps allocated interpreters in the list.
-    test.fail(true, 'DCD-224: invited interpreters that fail a Recommended filter are hidden');
+    test.fail(true, 'DCD-325: invited interpreters that fail a Recommended filter are hidden');
     await invitePage.setRecommended(false);
     const candidates = await invitePage.availableInterpreters(10);
 
