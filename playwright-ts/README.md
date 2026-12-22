@@ -71,6 +71,7 @@ npm run report                             # open last HTML report
 | `<ROLE>_EMAIL` / `<ROLE>_PASSWORD` | No | None. Logins for `auth/role-access.spec.ts`; `<ROLE>` is `ADMIN`, `BOOKING_OFFICER`, `INTERPRETER`, `ORG_REP` or `CLIENT` |
 | `AGENTMAIL_API_KEY` | No | None. Lets specs read the app's emails through AgentMail; email specs skip without it |
 | `AGENTMAIL_INBOX` | No | `auslan-ds-qa`. Shared inbox: a full address or a username (`<name>@agentmail.to`); created on first use if missing |
+| `CANARY_EMAIL_WORKS` | No | Unset. Set `true` to run the throwaway-account steps that wait for an email (skipped while canary isn't delivering email) |
 | `HEADLESS` | No | `true` (set `false` for headed) |
 
 Generated signup emails use the `TEST_EMAIL` domain with a timestamp suffix.
