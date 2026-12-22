@@ -86,6 +86,6 @@ src/
 
 ## CI
 
-CircleCI uses `mcr.microsoft.com/playwright:v1.64.1-noble` (keep it in step with `@playwright/test` in `package-lock.json`), runs `npm ci` + `npx playwright test` on the `canary` branch and nightly. See [`.circleci/config.yml`](../.circleci/config.yml).
+CircleCI uses `mcr.microsoft.com/playwright:v1.66.0-noble` (keep it in step with `@playwright/test` in `package-lock.json`), runs `npm ci` + `npx playwright test` on the `canary` branch and nightly. See [`.circleci/config.yml`](../.circleci/config.yml).
 
 Set `TEST_EMAIL` and `TEST_PASSWORD` as CircleCI project environment variables. Failure traces record typed values, so keep CircleCI artifacts private.
