@@ -3,9 +3,9 @@ import {
   ADDRESS,
   ADDRESS_SUGGESTION,
   ORG_REGISTERED_MSG,
-} from '../src/constants';
-import { env } from '../src/config/env';
-import { SignupPage } from '../src/pages/signup.page';
+} from '../../src/constants';
+import { env } from '../../src/config/env';
+import { SignupPage } from '../../src/pages/signup.page';
 
 test.describe('Organisation Signup', () => {
   test('register a new organisation successfully', async ({ page }) => {

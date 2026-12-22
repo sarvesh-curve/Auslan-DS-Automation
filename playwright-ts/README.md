@@ -6,15 +6,15 @@ Automation suite for Auslan Digital Services (canary): 66 tests across 17 spec f
 
 | Area | Spec | Tests |
 |------|------|-------|
-| Auth | `login.spec.ts` | Login with valid credentials |
-| Auth (negative) | `auth-negative.spec.ts` | 14 tests: form validation, rejected credentials, signed-out redirects, logout + Back, login URL when signed in |
-| Role access | `role-access.spec.ts` | 18 tests: New Booking, create booking by URL, User Management and Reports per role. A role without credentials is skipped |
-| Booking validation | `booking-validation.spec.ts` | 8 tests: interpreter count limits, date range, end before start, required-field toast, note length, Terms not accepted. Nothing is submitted |
-| Bookings | `ndis-booking`, `over65-booking`, `org-representative-booking`, `recurring-booking` | Create bookings by client type, recurring with linked bookings |
-| Booking actions | `duplicate-ndis-booking`, `cancel-booking`, `update-appointment-date`, `assign-interpreter` | Duplicate, cancel (No Charge), change date, assign interpreter |
-| Signup | `signup-ndis-client`, `signup-over65-client`, `signup-organisation` | Register each account type |
-| Signup (negative) | `signup-negative.spec.ts` | 6 NDIS cases: empty form, password mismatch, short mobile, bad email, weak password, duplicate email |
-| Interpreter invite | `dcd-224-invited-interpreter-recommended.spec.ts` | 8 tests, see below |
+| Auth | `auth/login.spec.ts` | Login with valid credentials |
+| Auth (negative) | `auth/auth-negative.spec.ts` | 14 tests: form validation, rejected credentials, signed-out redirects, logout + Back, login URL when signed in |
+| Role access | `auth/role-access.spec.ts` | 18 tests: New Booking, create booking by URL, User Management and Reports per role. A role without credentials is skipped |
+| Booking validation | `booking/booking-validation.spec.ts` | 8 tests: interpreter count limits, date range, end before start, required-field toast, note length, Terms not accepted. Nothing is submitted |
+| Bookings | `booking/`: `ndis-booking`, `over65-booking`, `org-representative-booking`, `recurring-booking` | Create bookings by client type, recurring with linked bookings |
+| Booking actions | `booking-actions/`: `duplicate-ndis-booking`, `cancel-booking`, `update-appointment-date`, `assign-interpreter` | Duplicate, cancel (No Charge), change date, assign interpreter |
+| Signup | `signup/`: `signup-ndis-client`, `signup-over65-client`, `signup-organisation` | Register each account type |
+| Signup (negative) | `signup/signup-negative.spec.ts` | 6 NDIS cases: empty form, password mismatch, short mobile, bad email, weak password, duplicate email |
+| Interpreter invite | `interpreter-invite/dcd-224-invited-interpreter-recommended.spec.ts` | 8 tests, see below |
 
 ### Interpreter invite: invited interpreters with Recommended ON
 
@@ -47,7 +47,9 @@ npx playwright install chromium
 ```bash
 npm test                                   # whole suite, headless
 npm run test:headed                        # headed browser
-npx playwright test tests/login.spec.ts    # one spec
+npm run test:auth                          # one area (also test:signup, test:booking,
+                                           #   test:booking-actions, test:interpreter-invite)
+npx playwright test tests/auth/login.spec.ts   # one spec
 npm run report                             # open last HTML report
 ```
 
@@ -59,7 +61,7 @@ npm run report                             # open last HTML report
 | `APP_URL` | No | Canary logout URL |
 | `SIGNUP_PASSWORD` | No | `TEST_PASSWORD` (password for accounts the signup specs create) |
 | `TEST_PHONE` | No | `0400000000` (placeholder mobile for signup/contact forms) |
-| `<ROLE>_EMAIL` / `<ROLE>_PASSWORD` | No | None. Logins for `role-access.spec.ts`; `<ROLE>` is `ADMIN`, `BOOKING_OFFICER`, `INTERPRETER`, `ORG_REP` or `CLIENT` |
+| `<ROLE>_EMAIL` / `<ROLE>_PASSWORD` | No | None. Logins for `auth/role-access.spec.ts`; `<ROLE>` is `ADMIN`, `BOOKING_OFFICER`, `INTERPRETER`, `ORG_REP` or `CLIENT` |
 | `HEADLESS` | No | `true` (set `false` for headed) |
 
 Generated signup emails use the `TEST_EMAIL` domain with a timestamp suffix.
@@ -69,7 +71,12 @@ The suite runs with one worker, a 180s test timeout, and one retry locally (two 
 ## Project layout
 
 ```
-tests/                     # *.spec.ts files
+tests/
+  auth/                    # login, negative auth, role access
+  signup/                  # account signups + negative signup
+  booking/                 # create bookings + wizard validation
+  booking-actions/         # duplicate, cancel, change date, assign interpreter
+  interpreter-invite/      # invited interpreters with Recommended ON
 src/
   config/env.ts            # env + defaults
   constants.ts             # URLs, test user, messages, waits
@@ -84,7 +91,7 @@ src/
 
 - Open bookings from the dashboard (Global DSQ service). Opening a booking URL directly resets the state filter to NSW and the Recommended list comes back empty.
 - Inviting an interpreter is staged by **Invite** and only sent when the booking is **Save**d.
-- `recurring-booking.spec.ts` has been seen to fail once and pass on retry (linked-bookings list timing).
+- `booking/recurring-booking.spec.ts` has been seen to fail once and pass on retry (linked-bookings list timing).
 
 ## CI
 

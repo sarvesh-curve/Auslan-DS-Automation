@@ -1,7 +1,7 @@
 import { test, expect, Page } from '@playwright/test';
-import { env, roleCredentials, RoleKey } from '../src/config/env';
-import { LONG_WAIT } from '../src/constants';
-import { LoginPage } from '../src/pages/login.page';
+import { env, roleCredentials, RoleKey } from '../../src/config/env';
+import { LONG_WAIT } from '../../src/constants';
+import { LoginPage } from '../../src/pages/login.page';
 
 /**
  * Role-based access (product pack: 02-auth-and-access permission matrix, 03-navigation).

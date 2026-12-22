@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test';
-import { env } from '../src/config/env';
-import { LoginPage } from '../src/pages/login.page';
+import { env } from '../../src/config/env';
+import { LoginPage } from '../../src/pages/login.page';
 
 test.describe('Login', () => {
   test('user can login successfully with valid credentials', async ({ page }) => {

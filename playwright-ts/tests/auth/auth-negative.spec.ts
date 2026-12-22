@@ -1,6 +1,6 @@
 import { test, expect, Page } from '@playwright/test';
-import { env } from '../src/config/env';
-import { LoginPage } from '../src/pages/login.page';
+import { env } from '../../src/config/env';
+import { LoginPage } from '../../src/pages/login.page';
 
 /**
  * Negative auth and navigation cases (product pack: 02-auth-and-access, 03-navigation).

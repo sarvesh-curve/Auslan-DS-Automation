@@ -1,7 +1,7 @@
 import { test, expect, Page } from '@playwright/test';
-import { ADDRESS, ADDRESS_SUGGESTION } from '../src/constants';
-import { env } from '../src/config/env';
-import { SignupPage } from '../src/pages/signup.page';
+import { ADDRESS, ADDRESS_SUGGESTION } from '../../src/constants';
+import { env } from '../../src/config/env';
+import { SignupPage } from '../../src/pages/signup.page';
 
 /**
  * Negative NDIS-client signup cases (product pack: 02-auth-and-access, 07-user-management-ui).

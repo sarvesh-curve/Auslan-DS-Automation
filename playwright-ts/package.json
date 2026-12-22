@@ -7,6 +7,11 @@
     "test": "playwright test",
     "test:headed": "playwright test --headed",
     "test:ui": "playwright test --ui",
+    "test:auth": "playwright test tests/auth/",
+    "test:signup": "playwright test tests/signup/",
+    "test:booking": "playwright test tests/booking/",
+    "test:booking-actions": "playwright test tests/booking-actions/",
+    "test:interpreter-invite": "playwright test tests/interpreter-invite/",
     "report": "playwright show-report"
   },
   "devDependencies": {

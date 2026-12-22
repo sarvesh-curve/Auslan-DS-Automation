@@ -1,8 +1,8 @@
 import { test, expect, Page } from '@playwright/test';
-import { env } from '../src/config/env';
-import { BookingPage } from '../src/pages/booking.page';
-import { LoginPage } from '../src/pages/login.page';
-import { generateFutureDate, generateTwoMonthsFutureDate } from '../src/utils/test-data';
+import { env } from '../../src/config/env';
+import { BookingPage } from '../../src/pages/booking.page';
+import { LoginPage } from '../../src/pages/login.page';
+import { generateFutureDate, generateTwoMonthsFutureDate } from '../../src/utils/test-data';
 
 /**
  * Create-booking wizard validation (product pack: 04-bookings, 05-booking-management-ui).
