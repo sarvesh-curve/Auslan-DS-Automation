@@ -6,6 +6,8 @@ import { LoginPage } from '../../src/pages/login.page';
 /**
  * Role-based access (product pack: 02-auth-and-access permission matrix, 03-navigation).
  * Each role needs its own login (see .env.example); roles without credentials are skipped.
+ * Each role signs in once and its tests share that page, so a full run makes one login per role
+ * instead of one per test (which could hit the login rate limit).
  * "Blocked" means the screen's own content never renders. The app shows no redirect or message when
  * its route guard refuses, so the final URL is not asserted.
  *
@@ -71,30 +73,35 @@ for (const rules of ROLES) {
     const creds = roleCredentials(rules.role);
     test.skip(!creds, `${rules.role}_EMAIL / ${rules.role}_PASSWORD not set`);
 
-    test.beforeEach(async ({ page }) => {
+    let page: Page;
+
+    test.beforeAll(async ({ browser }) => {
+      page = await browser.newPage();
       await signIn(page, creds!.email, creds!.password);
     });
 
-    test(`"+ New Booking" is ${rules.canCreateBooking ? 'shown' : 'hidden'}`, async ({ page }) => {
+    test.afterAll(async () => {
+      await page?.close();
+    });
+
+    test(`"+ New Booking" is ${rules.canCreateBooking ? 'shown' : 'hidden'}`, async () => {
+      await page.goto(`${BASE}#/booking-management`);
+      await expect(page.locator(PROFILE_DROPDOWN)).toBeVisible();
       await expect(page.locator(NEW_BOOKING)).toHaveCount(rules.canCreateBooking ? 1 : 0);
     });
 
-    test(`Create booking is ${rules.canCreateBooking ? 'reachable' : 'blocked'} by URL`, async ({
-      page,
-    }) => {
+    test(`Create booking is ${rules.canCreateBooking ? 'reachable' : 'blocked'} by URL`, async () => {
       await expectScreen(page, SCREENS.createBooking, rules.canCreateBooking);
     });
 
     if (rules.canOpenUserManagement !== undefined) {
-      test(`User Management is ${rules.canOpenUserManagement ? 'reachable' : 'blocked'}`, async ({
-        page,
-      }) => {
+      test(`User Management is ${rules.canOpenUserManagement ? 'reachable' : 'blocked'}`, async () => {
         await expectScreen(page, SCREENS.userManagement, rules.canOpenUserManagement!);
       });
     }
 
     if (rules.canOpenReports !== undefined) {
-      test(`Reports is ${rules.canOpenReports ? 'reachable' : 'blocked'}`, async ({ page }) => {
+      test(`Reports is ${rules.canOpenReports ? 'reachable' : 'blocked'}`, async () => {
         await expectScreen(page, SCREENS.reports, rules.canOpenReports!);
       });
     }

@@ -1,14 +1,14 @@
 import { test, expect, Page } from '@playwright/test';
 import { env } from '../../src/config/env';
+import { LONG_WAIT } from '../../src/constants';
 import { LoginPage } from '../../src/pages/login.page';
 
 /**
  * Negative auth and navigation cases (product pack: 02-auth-and-access, 03-navigation).
  *
- * Lockout safety: 5 consecutive wrong passwords lock the account for 30 minutes and login is
- * limited to 5 POSTs per 20 s. Only ONE test uses a wrong password on the real TEST_EMAIL, and it
- * logs in correctly straight afterwards. Everything else uses an unknown email or never submits.
- * The lockout and rate-limit paths themselves are NOT automated here (need a throwaway account).
+ * Only one test uses a wrong password on the real TEST_EMAIL, to avoid locking it, and it logs in
+ * correctly straight afterwards. Everything else uses an unknown email or never submits.
+ * Account lockout and login rate limiting are not automated here (they need a throwaway account).
  */
 
 const EMAIL = '#email';
@@ -139,6 +139,9 @@ test.describe('Auth: negative and navigation', () => {
       await expectOnLoginScreen(page);
 
       await page.goBack();
+      // The login screen is still in the DOM right after goBack(), so asserting straight away could
+      // pass before the previous route renders. Give it time to (wrongly) render first.
+      await page.waitForTimeout(LONG_WAIT);
       await expect(page.locator(NEW_BOOKING)).toHaveCount(0);
       await expect(page.locator(EMAIL)).toBeVisible();
     });
