@@ -5,6 +5,7 @@ import { BookingDetailsPage } from '../../src/pages/booking-details.page';
 import { BookingPage } from '../../src/pages/booking.page';
 import { InterpreterInvitePage } from '../../src/pages/interpreter-invite.page';
 import { loginAndCreateBooking, openNewestBooking } from '../../src/utils/booking-flow';
+import { testInterpreterNames } from '../../src/utils/test-interpreters';
 
 /** The Time cell of the Job Details table on Booking info, e.g. "01:30 PM - 02:10 PM". */
 async function bookingTime(page: Page): Promise<string> {
@@ -14,9 +15,9 @@ async function bookingTime(page: Page): Promise<string> {
 
 // Edit wizard on a fresh booking with one interpreter assigned (Allocated).
 // The update is never confirmed, so the booking keeps its original details.
-// Only our own test interpreters (TEST_INTERPRETERS in .env) are assigned.
+// Only our own test interpreters (TEST_INTERPRETER_EMAILS in .env) are assigned.
 test.describe.serial('Edit an allocated booking', () => {
-  test.skip(!env.testInterpreters.length, 'TEST_INTERPRETERS needs at least 1 test interpreter name');
+  test.skip(!env.testInterpreterEmails.length, 'TEST_INTERPRETER_EMAILS needs at least 1 test interpreter');
   let page: Page;
   let details: BookingDetailsPage;
   let originalTime: string;
@@ -28,8 +29,8 @@ test.describe.serial('Edit an allocated booking', () => {
     details = new BookingDetailsPage(page);
     await invitePage.setRecommended(true);
 
-    const [interpreter] = await invitePage.availableInterpreters(env.testInterpreters, 1);
-    if (!interpreter) throw new Error('No available TEST_INTERPRETERS entry in the Recommended list');
+    const [interpreter] = await invitePage.availableInterpreters(await testInterpreterNames(page), 1);
+    if (!interpreter) throw new Error('No available TEST_INTERPRETER_EMAILS interpreter in the Recommended list');
     await invitePage.assignAndSave([interpreter]);
     await invitePage.expectToast(ASSIGNED_MSG);
     await details.verifyBookingStatus(STATUS_ALLOCATED);
