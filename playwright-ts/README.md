@@ -55,7 +55,7 @@ npx playwright install chromium
 npm test                                   # whole suite, headless
 npm run test:headed                        # headed browser
 npm run test:auth                          # one area (also test:signup, test:booking,
-                                           #   test:booking-actions, test:interpreter-invite)
+                                           #   test:booking-actions, test:interpreter-invite, test:mail)
 npx playwright test tests/auth/login.spec.ts   # one spec
 npm run report                             # open last HTML report
 ```
@@ -69,6 +69,8 @@ npm run report                             # open last HTML report
 | `SIGNUP_PASSWORD` | No | `TEST_PASSWORD` (password for accounts the signup specs create) |
 | `TEST_PHONE` | No | `0400000000` (placeholder mobile for signup/contact forms) |
 | `<ROLE>_EMAIL` / `<ROLE>_PASSWORD` | No | None. Logins for `auth/role-access.spec.ts`; `<ROLE>` is `ADMIN`, `BOOKING_OFFICER`, `INTERPRETER`, `ORG_REP` or `CLIENT` |
+| `AGENTMAIL_API_KEY` | No | None. Lets specs read the app's emails through AgentMail; email specs skip without it |
+| `AGENTMAIL_INBOX` | No | `auslan-ds-qa` (shared inbox `<name>@agentmail.to`, created on first use) |
 | `HEADLESS` | No | `true` (set `false` for headed) |
 
 Generated signup emails use the `TEST_EMAIL` domain with a timestamp suffix.
