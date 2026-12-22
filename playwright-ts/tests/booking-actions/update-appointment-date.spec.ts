@@ -1,8 +1,8 @@
 import { test, expect } from '@playwright/test';
-import { STATUS_REQUESTED } from '../src/constants';
-import { env } from '../src/config/env';
-import { LoginPage } from '../src/pages/login.page';
-import { generateTwoMonthsFutureDate } from '../src/utils/test-data';
+import { STATUS_REQUESTED } from '../../src/constants';
+import { env } from '../../src/config/env';
+import { LoginPage } from '../../src/pages/login.page';
+import { generateTwoMonthsFutureDate } from '../../src/utils/test-data';
 
 test.describe('Update Appointment Date', () => {
   test('update appointment date for an existing booking', async ({ page }) => {

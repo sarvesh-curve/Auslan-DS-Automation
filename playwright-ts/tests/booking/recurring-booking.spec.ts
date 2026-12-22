@@ -1,10 +1,10 @@
 import { test, expect } from '@playwright/test';
-import { env } from '../src/config/env';
-import { LoginPage } from '../src/pages/login.page';
+import { env } from '../../src/config/env';
+import { LoginPage } from '../../src/pages/login.page';
 import {
   generateTwoMonthsFifteenDaysFutureDate,
   generateTwoMonthsFutureDate,
-} from '../src/utils/test-data';
+} from '../../src/utils/test-data';
 
 test.describe('Recurring Booking', () => {
   test('create a recurring NDIS booking and verify linked bookings', async ({

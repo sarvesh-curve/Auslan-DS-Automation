@@ -7,10 +7,15 @@
     "test": "playwright test",
     "test:headed": "playwright test --headed",
     "test:ui": "playwright test --ui",
+    "test:auth": "playwright test tests/auth/",
+    "test:signup": "playwright test tests/signup/",
+    "test:booking": "playwright test tests/booking/",
+    "test:booking-actions": "playwright test tests/booking-actions/",
+    "test:interpreter-invite": "playwright test tests/interpreter-invite/",
     "report": "playwright show-report"
   },
   "devDependencies": {
-    "@playwright/test": "^1.50.0",
+    "@playwright/test": "1.66.0",
     "@types/node": "^22.10.0",
     "dotenv": "^16.4.7",
     "typescript": "^5.7.2"

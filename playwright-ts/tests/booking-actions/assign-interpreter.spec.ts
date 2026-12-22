@@ -1,13 +1,10 @@
 import { test } from '@playwright/test';
-import {
-  STATUS_CANCELLED_NO_CHARGE,
-  STATUS_REQUESTED,
-} from '../src/constants';
-import { env } from '../src/config/env';
-import { LoginPage } from '../src/pages/login.page';
+import { STATUS_REQUESTED } from '../../src/constants';
+import { env } from '../../src/config/env';
+import { LoginPage } from '../../src/pages/login.page';
 
-test.describe('Cancel Booking', () => {
-  test('cancel a booking and verify Cancelled No Charge status', async ({ page }) => {
+test.describe('Assign Interpreter', () => {
+  test('assign an interpreter to a requested booking', async ({ page }) => {
     await page.goto(env.appUrl);
 
     const loginPage = new LoginPage(page);
@@ -18,7 +15,8 @@ test.describe('Cancel Booking', () => {
     await dashboardPage.sortBookingsByDescendingOrder();
 
     const bookingDetailsPage = await dashboardPage.selectFirstBooking();
-    await bookingDetailsPage.clickCancelBooking();
-    await bookingDetailsPage.verifyBookingStatus(STATUS_CANCELLED_NO_CHARGE);
+    await bookingDetailsPage.searchInterpreter();
+    await bookingDetailsPage.selectInterpreter();
+    await bookingDetailsPage.assignInterpreter();
   });
 });

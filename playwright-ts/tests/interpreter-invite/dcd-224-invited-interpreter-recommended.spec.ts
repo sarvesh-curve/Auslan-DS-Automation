@@ -1,6 +1,6 @@
 import { test, expect, Page } from '@playwright/test';
-import { InterpreterInvitePage } from '../src/pages/interpreter-invite.page';
-import { loginAndCreateBooking, openNewestBooking } from '../src/utils/booking-flow';
+import { InterpreterInvitePage } from '../../src/pages/interpreter-invite.page';
+import { loginAndCreateBooking, openNewestBooking } from '../../src/utils/booking-flow';
 
 // DCD-224: invited interpreters must stay visible in the list while "Recommended only" is ON.
 // Interpreters seeded on canary for the suite client.
