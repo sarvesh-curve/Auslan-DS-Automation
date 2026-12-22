@@ -1,6 +1,6 @@
 # Auslan DS — Playwright TypeScript
 
-Automation suite for Auslan Digital Services (canary): 80 tests across 19 spec files.
+Automation suite for Auslan Digital Services (canary): 101 tests across 23 spec files.
 
 ## Coverage
 
@@ -8,11 +8,15 @@ Automation suite for Auslan Digital Services (canary): 80 tests across 19 spec f
 |------|------|-------|
 | Auth | `auth/login.spec.ts` | Login with valid credentials |
 | Auth (negative) | `auth/auth-negative.spec.ts` | 14 tests: form validation, rejected credentials, signed-out redirects, logout + Back, login URL when signed in |
+| Session | `auth/session.spec.ts` | 7 tests: reset password message for an unregistered email, screen lock (`?screen-guard-test`) unlock and refresh-while-locked, return to `job-detail` after login (but not `booking-job`), change-password form checks without saving |
 | Role access | `auth/role-access.spec.ts` | 18 tests: New Booking, create booking by URL, User Management and Reports per role. A role without credentials is skipped |
 | Booking validation | `booking/booking-validation.spec.ts` | 8 tests: interpreter count limits, date range, end before start, required-field toast, note length, Terms not accepted. Nothing is submitted |
+| Bookings list | `booking/booking-list.spec.ts` | 7 tests, read-only: Date From = today default, filter by job, state, method and link id, page size 20, Admin opens booking-job |
+| Booking warnings | `booking/booking-warnings.spec.ts` | 5 tests, nothing submitted: more-professionals, Long Booking and Non-Standard Hours warnings (BACK sends no create), online (VRI) step asks for technical details and needs a platform |
 | Bookings | `booking/`: `ndis-booking`, `over65-booking`, `org-representative-booking`, `recurring-booking` | Create bookings by client type, recurring with linked bookings |
 | Booking actions | `booking-actions/`: `duplicate-ndis-booking`, `cancel-booking`, `update-appointment-date`, `assign-interpreter` | Duplicate, cancel (No Charge), change date, assign interpreter |
 | Interpreter lifecycle | `booking-actions/interpreter-lifecycle.spec.ts` | 6 tests on one fresh booking: Save disabled until something is staged, invite (In Progress), decline, assign (Allocated), Auto Invite replaces Assign when no slot is open, unassign (back to In Progress) |
+| Booking edit | `booking-actions/booking-edit.spec.ts` | 2 tests on an Allocated booking: no Recurring option on edit; changing start time asks "Important Fields Changed" and Back saves nothing |
 | Cancel and undo | `booking-actions/cancel-undo.spec.ts` | 7 tests on one fresh booking: Back to job, 48-hour No Charge hint (VIC venue), no reason refused, Cancelled Chargeable with an "other" reason, Undo, Unable to Service, Undo |
 | Signup | `signup/`: `signup-ndis-client`, `signup-over65-client`, `signup-organisation` | Register each account type |
 | Signup (negative) | `signup/signup-negative.spec.ts` | 6 NDIS cases: empty form, password mismatch, short mobile, bad email, weak password, duplicate email |

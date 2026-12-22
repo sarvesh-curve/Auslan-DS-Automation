@@ -123,6 +123,65 @@ export class DashboardPage extends BasePage {
     return bookingNo;
   }
 
+  private isBookingsResponse(fragment: string) {
+    return (r: { url(): string; ok(): boolean }) =>
+      r.url().includes('/api/v1/bookings?') && decodeURIComponent(r.url()).includes(fragment) && r.ok();
+  }
+
+  /** Text of one column for every row on the page, found by its header label. */
+  async columnValues(header: string): Promise<string[]> {
+    const index = await this.page
+      .locator('table thead th')
+      .evaluateAll(
+        (ths, label) => ths.findIndex((th) => (th.querySelector('span.order')?.textContent ?? '').trim() === label),
+        header,
+      );
+    if (index < 0) throw new Error(`No "${header}" column in the bookings list`);
+    return this.page
+      .locator('tbody tr')
+      .evaluateAll(
+        (rows, i) => rows.map((r) => (r.querySelectorAll('td')[i]?.textContent ?? '').replace(/\s+/g, ' ').trim()),
+        index,
+      );
+  }
+
+  async jobIds(): Promise<string[]> {
+    return (await this.columnValues('Job')).map((t) => t.split(' ')[0]);
+  }
+
+  /** Types into the Job filter; it applies on blur. */
+  async filterByJobIds(value: string): Promise<this> {
+    const input = this.page.locator("input[name='booking_ids']");
+    const refreshed = this.page.waitForResponse(this.isBookingsResponse(`filter[booking_ids]=${value}`));
+    await input.fill(value);
+    await input.blur();
+    await refreshed;
+    await this.waitForTimeout(MEDIUM_WAIT);
+    return this;
+  }
+
+  async filterByMethod(label: 'On Site' | 'VRI'): Promise<this> {
+    const refreshed = this.page.waitForResponse(this.isBookingsResponse('filter[method_type]='));
+    await this.page.locator('ul#method > li > a').first().click();
+    await this.page.locator('ul#method ul.menu li a', { hasText: label }).click();
+    await refreshed;
+    await this.waitForTimeout(MEDIUM_WAIT);
+    return this;
+  }
+
+  async setPageSize(size: '10' | '20' | '30' | '40' | '50'): Promise<this> {
+    const refreshed = this.page.waitForResponse(this.isBookingsResponse(`per_page=${size}`));
+    await this.page.locator('.pagination .dropup .dropbtn').click();
+    await this.page.locator('.pagination .dropup-content a', { hasText: new RegExp(`^${size}$`) }).click();
+    await refreshed;
+    await this.waitForTimeout(MEDIUM_WAIT);
+    return this;
+  }
+
+  displayText() {
+    return this.page.locator('#displayTxt');
+  }
+
   /** Shared dashboard prep used by cancel / duplicate / assign / update flows. */
   async prepareClientBookings(): Promise<this> {
     await this.selectGlobalDSQService();
