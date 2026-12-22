@@ -12,12 +12,13 @@ import { env } from '../../src/config/env';
 import { BookingDetailsPage } from '../../src/pages/booking-details.page';
 import { InterpreterInvitePage } from '../../src/pages/interpreter-invite.page';
 import { loginAndCreateBooking, openNewestBooking } from '../../src/utils/booking-flow';
+import { testInterpreterNames } from '../../src/utils/test-interpreters';
 
 // One fresh booking needing one Auslan interpreter, taken through
 // invite -> decline -> assign -> unassign. Staged actions are sent on Save.
-// Only our own test interpreters (TEST_INTERPRETERS in .env) are invited or assigned.
+// Only our own test interpreters (TEST_INTERPRETER_EMAILS in .env) are invited or assigned.
 test.describe.serial('Interpreter lifecycle on a booking', () => {
-  test.skip(env.testInterpreters.length < 3, 'TEST_INTERPRETERS needs at least 3 test interpreter names');
+  test.skip(env.testInterpreterEmails.length < 3, 'TEST_INTERPRETER_EMAILS needs at least 3 test interpreters');
   let page: Page;
   let invitePage: InterpreterInvitePage;
   let details: BookingDetailsPage;
@@ -32,10 +33,10 @@ test.describe.serial('Interpreter lifecycle on a booking', () => {
     details = new BookingDetailsPage(page);
     await invitePage.setRecommended(true);
 
-    const picked = await invitePage.availableInterpreters(env.testInterpreters, 3);
+    const picked = await invitePage.availableInterpreters(await testInterpreterNames(page), 3);
     if (picked.length < 3) {
       throw new Error(
-        `Need 3 available TEST_INTERPRETERS in the Recommended list, found ${picked.length}: ${picked.join(', ')}`,
+        `Need 3 available TEST_INTERPRETER_EMAILS interpreters in the Recommended list, found ${picked.length}: ${picked.join(', ')}`,
       );
     }
     [invitee, assignee, extra] = picked;

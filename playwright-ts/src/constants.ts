@@ -1,6 +1,9 @@
 export const APP_URL =
   'http://auslan-ds-canary-app.s3-website-ap-southeast-2.amazonaws.com/#/authenticate/logout';
 
+/** Canary API (override with API_URL). */
+export const API_URL = 'https://auslan-ds-canary-new-66e2007e846f.herokuapp.com/api/v1';
+
 export const CLIENT_NAME = 'Sarvesh newndis';
 export const ADDRESS = '2 Victory Road, Clarinda VIC, Australia';
 export const ADDRESS_SUGGESTION = 'Clarinda VIC';

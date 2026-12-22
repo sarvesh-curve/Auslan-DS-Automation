@@ -2,11 +2,21 @@ import { test, expect, Page } from '@playwright/test';
 import { env } from '../../src/config/env';
 import { InterpreterInvitePage } from '../../src/pages/interpreter-invite.page';
 import { loginAndCreateBooking, openNewestBooking } from '../../src/utils/booking-flow';
+import { testInterpreterNames } from '../../src/utils/test-interpreters';
 
 // DCD-224: invited interpreters must stay visible in the list while "Recommended only" is ON.
-// Only our own test interpreters (TEST_INTERPRETERS in .env) are ever invited. The first three
-// must all pass the Recommended filters for the suite booking.
-const [FIRST, SECOND, THIRD] = env.testInterpreters;
+// Only our own test interpreters (TEST_INTERPRETER_EMAILS in .env) are ever invited. The first
+// three must pass the Recommended filters for the suite booking; their names are looked up at run time.
+const ENOUGH = env.testInterpreterEmails.length >= 3;
+let FIRST: string;
+let SECOND: string;
+let THIRD: string;
+let ALL: string[];
+
+async function loadNames(page: Page): Promise<void> {
+  ALL = await testInterpreterNames(page);
+  [FIRST, SECOND, THIRD] = ALL;
+}
 
 async function expectInvitedOnce(invitePage: InterpreterInvitePage, name: string) {
   await expect.poll(() => invitePage.count(name)).toBe(1);
@@ -14,13 +24,14 @@ async function expectInvitedOnce(invitePage: InterpreterInvitePage, name: string
 }
 
 test.describe.serial('DCD-224 invited interpreter with Recommended ON', () => {
-  test.skip(!THIRD, 'TEST_INTERPRETERS needs at least 3 test interpreter names');
+  test.skip(!ENOUGH, 'TEST_INTERPRETER_EMAILS needs at least 3 test interpreters');
   let page: Page;
   let invitePage: InterpreterInvitePage;
 
   test.beforeAll(async ({ browser }) => {
     page = await browser.newPage();
     await loginAndCreateBooking(page);
+    await loadNames(page);
     invitePage = await openNewestBooking(page);
     await invitePage.setRecommended(true);
   });
@@ -94,7 +105,7 @@ test.describe.serial('DCD-224 invited interpreter with Recommended ON', () => {
 // The Recommended filter has no rule that keeps invited interpreters in, so one
 // invited from the OFF list who fails a filter (language, gender, state, skill...)
 // is the case most likely to vanish. The outsider is found at run time among
-// TEST_INTERPRETERS: a name that returns nothing when searched with Recommended ON.
+// TEST_INTERPRETER_EMAILS: one that returns nothing when searched with Recommended ON.
 test.describe.serial('DCD-224 interpreter outside the Recommended filters', () => {
   let page: Page;
   let invitePage: InterpreterInvitePage;
@@ -102,6 +113,7 @@ test.describe.serial('DCD-224 interpreter outside the Recommended filters', () =
   test.beforeAll(async ({ browser }) => {
     page = await browser.newPage();
     await loginAndCreateBooking(page);
+    await loadNames(page);
     invitePage = await openNewestBooking(page);
   });
 
@@ -114,7 +126,7 @@ test.describe.serial('DCD-224 interpreter outside the Recommended filters', () =
     // fails a Recommended filter for this booking (e.g. a test account in another state).
     await invitePage.setRecommended(true);
     let outsider: string | undefined;
-    for (const name of env.testInterpreters) {
+    for (const name of ALL) {
       await invitePage.search(name);
       if ((await invitePage.count(name)) === 0) {
         outsider = name;
@@ -122,7 +134,7 @@ test.describe.serial('DCD-224 interpreter outside the Recommended filters', () =
       }
     }
     await invitePage.clearSearch();
-    test.skip(!outsider, 'No TEST_INTERPRETERS entry fails the Recommended filters for this booking');
+    test.skip(!outsider, 'No TEST_INTERPRETER_EMAILS interpreter fails the Recommended filters for this booking');
 
     await invitePage.setRecommended(false);
     await invitePage.search(outsider!);
@@ -141,13 +153,14 @@ test.describe.serial('DCD-224 interpreter outside the Recommended filters', () =
 });
 
 test.describe.serial('DCD-224 bulk invite', () => {
-  test.skip(!THIRD, 'TEST_INTERPRETERS needs at least 3 test interpreter names');
+  test.skip(!ENOUGH, 'TEST_INTERPRETER_EMAILS needs at least 3 test interpreters');
   let page: Page;
   let invitePage: InterpreterInvitePage;
 
   test.beforeAll(async ({ browser }) => {
     page = await browser.newPage();
     await loginAndCreateBooking(page);
+    await loadNames(page);
     invitePage = await openNewestBooking(page);
     await invitePage.setRecommended(true);
   });
