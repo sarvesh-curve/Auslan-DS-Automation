@@ -1,5 +1,4 @@
 import { expect, Page } from '@playwright/test';
-import { MEDIUM_WAIT } from '../constants';
 import { env } from '../config/env';
 import { DashboardPage } from '../pages/dashboard.page';
 import { InterpreterInvitePage } from '../pages/interpreter-invite.page';
@@ -39,20 +38,27 @@ async function requireJobNumbers(page: Page): Promise<number[]> {
   return ids;
 }
 
-/** The list header toggles asc/desc, so click until the newest job is on top. */
+/**
+ * The list opens sorted by start time, and many suite bookings share a start
+ * time, so the first rows can look "newest first" by chance. Always sort by the
+ * Job header (it toggles asc/desc and the choice survives in-app navigation)
+ * until the list was fetched with sort=job&direction=desc and is descending.
+ */
 async function sortJobsDescending(page: Page): Promise<void> {
   const header = page.getByText('Job', { exact: true });
-  for (let attempt = 0; attempt < 4; attempt++) {
-    const ids = await requireJobNumbers(page);
-    // A single booking is trivially "newest first"
-    if (ids.length === 1 || ids[0] > ids[1]) return;
+  for (let attempt = 0; attempt < 3; attempt++) {
+    const oldRow = await page.locator('tbody tr').first().elementHandle();
     const refreshed = page.waitForResponse(
       (r) => r.url().includes('/api/v1/bookings') && r.url().includes('sort=job') && r.ok(),
     );
     await header.click();
-    await refreshed;
-    await page.waitForLoadState('networkidle');
-    await page.waitForTimeout(MEDIUM_WAIT);
+    const response = await refreshed;
+    // The table is re-rendered from the response: wait for the old rows to go, then for the new ones.
+    if (oldRow) await page.waitForFunction((el) => !el.isConnected, oldRow);
+    await page.locator('tbody tr').first().waitFor();
+    if (!response.url().includes('direction=desc')) continue;
+    const ids = await requireJobNumbers(page);
+    if (ids.every((id, i) => i === 0 || ids[i - 1] > id)) return;
   }
   throw new Error('Could not sort bookings by newest job first');
 }

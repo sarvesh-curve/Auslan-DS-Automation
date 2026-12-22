@@ -1,4 +1,4 @@
-import { expect, Page } from '@playwright/test';
+import { expect, Locator, Page } from '@playwright/test';
 import { LONG_WAIT, MEDIUM_WAIT, SHORT_WAIT } from '../constants';
 import { BasePage } from './base.page';
 import { BookingPage } from './booking.page';
@@ -120,6 +120,102 @@ export class BookingDetailsPage extends BasePage {
     await noChargeBtn.waitFor();
     await noChargeBtn.click();
     await this.waitForTimeout(MEDIUM_WAIT);
+    return this;
+  }
+
+  private dialog(): Locator {
+    return this.page.locator('md-dialog-container');
+  }
+
+  private dialogButton(name: 'yesBtn' | 'noBtn'): Locator {
+    return this.dialog().locator(`button[name='${name}']`);
+  }
+
+  /** State changes are a PATCH to /bookings/<id> with next_state. */
+  private waitForTransition() {
+    return this.page.waitForResponse(
+      (r) =>
+        r.request().method() === 'PATCH' && /\/api\/v1\/bookings\/\d+(\?|$)/.test(r.url()) && r.ok(),
+    );
+  }
+
+  /** Opens the first "Cancel Booking" confirm (not for linked bookings). */
+  async openCancelDialog(): Promise<this> {
+    await this.page.getByRole('button', { name: 'Cancel Booking' }).click();
+    await expect(this.dialog().locator('h1')).toHaveText('Cancel Booking');
+    return this;
+  }
+
+  /** "Back to job" on the first confirm closes it without changing anything. */
+  async backToJob(): Promise<this> {
+    await expect(this.dialogButton('noBtn')).toHaveText('Back to job');
+    await this.dialogButton('noBtn').click();
+    await expect(this.dialog()).toHaveCount(0);
+    return this;
+  }
+
+  /** "Cancel this job" moves on to the reason dialog. */
+  async confirmCancelJob(): Promise<this> {
+    await expect(this.dialogButton('yesBtn')).toHaveText('Cancel this job');
+    await this.dialogButton('yesBtn').click();
+    await this.page.locator(BookingDetailsPage.CANCEL_REASONS).waitFor({ state: 'visible' });
+    return this;
+  }
+
+  dialogMessage(): Locator {
+    return this.dialog().locator('main p').first();
+  }
+
+  async chooseCancelReason(reason: string, otherText?: string): Promise<this> {
+    await this.page.locator(BookingDetailsPage.CANCEL_REASONS).selectOption(reason);
+    if (otherText) {
+      // The reason is only re-emitted on keyup, so type rather than fill.
+      await this.dialog().locator("textarea[name='other_reason']").pressSequentially(otherText);
+    }
+    return this;
+  }
+
+  /** Clicks "Cancelled Chargeable" (noBtn) or "Cancelled No Charge" (yesBtn) without waiting. */
+  async clickCancellationType(chargeable: boolean): Promise<this> {
+    const button = this.dialogButton(chargeable ? 'noBtn' : 'yesBtn');
+    await expect(button).toHaveText(chargeable ? 'Cancelled Chargeable' : 'Cancelled No Charge');
+    await button.click();
+    return this;
+  }
+
+  async submitCancellation(chargeable: boolean): Promise<this> {
+    const transitioned = this.waitForTransition();
+    await this.clickCancellationType(chargeable);
+    await transitioned;
+    return this;
+  }
+
+  isReasonDialogOpen(): Promise<boolean> {
+    return this.page.locator(BookingDetailsPage.CANCEL_REASONS).isVisible();
+  }
+
+  async markUnableToService(): Promise<this> {
+    await this.page.locator("button[name='unable_to_Service']").click();
+    await expect(this.dialog().locator('h1')).toHaveText('Unable To Service');
+    await expect(this.dialogButton('yesBtn')).toHaveText('Unable to service this job');
+    const transitioned = this.waitForTransition();
+    await this.dialogButton('yesBtn').click();
+    await transitioned;
+    return this;
+  }
+
+  undoCancelButton(): Locator {
+    return this.page.locator('#undoCancelBtn');
+  }
+
+  cancelBookingButton(): Locator {
+    return this.page.getByRole('button', { name: 'Cancel Booking' });
+  }
+
+  async undoCancel(): Promise<this> {
+    const transitioned = this.waitForTransition();
+    await this.undoCancelButton().click();
+    await transitioned;
     return this;
   }
 

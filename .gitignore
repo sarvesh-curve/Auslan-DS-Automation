@@ -28,3 +28,6 @@ playwright-temp/
 
 # Local-only product knowledge pack and notes (derived from private repos)
 product/
+
+# Claude Code local settings
+.claude/settings.local.json
