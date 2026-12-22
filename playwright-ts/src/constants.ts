@@ -12,7 +12,20 @@ export const ORG_REGISTERED_MSG =
   'Thank you for registering with Deaf Connect. We value your business. We will verify your details and be in contact shortly.';
 
 export const STATUS_REQUESTED = 'Requested';
+export const STATUS_IN_PROGRESS = 'In Progress';
+export const STATUS_ALLOCATED = 'Allocated';
+export const STATUS_CANCELLED_CHARGEABLE = 'Cancelled Chargeable';
 export const STATUS_CANCELLED_NO_CHARGE = 'Cancelled No Charge';
+export const STATUS_UNABLE_TO_SERVICE = 'Unable To Service';
+
+// Toasts after Save on the booking screen (app's own wording)
+export const INVITED_MSG = 'The interpreters have been invited';
+export const DECLINED_MSG = 'The Interpreters have been declined.';
+export const ASSIGNED_MSG = 'The interpreter have been assigned';
+export const UNASSIGNED_MSG = 'The interpreter have been unassigned';
+export const MISSING_FIELDS_MSG = 'Oops! Please fill in all the fields correctly.';
+export const transitionedMsg = (state: string): string =>
+  `The booking has been transitioned to "${state}" state`;
 
 export const SHORT_WAIT = 1000;
 export const MEDIUM_WAIT = 2000;

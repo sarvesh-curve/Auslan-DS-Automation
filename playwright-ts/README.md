@@ -1,6 +1,6 @@
 # Auslan DS — Playwright TypeScript
 
-Automation suite for Auslan Digital Services (canary): 66 tests across 17 spec files.
+Automation suite for Auslan Digital Services (canary): 80 tests across 19 spec files.
 
 ## Coverage
 
@@ -12,9 +12,11 @@ Automation suite for Auslan Digital Services (canary): 66 tests across 17 spec f
 | Booking validation | `booking/booking-validation.spec.ts` | 8 tests: interpreter count limits, date range, end before start, required-field toast, note length, Terms not accepted. Nothing is submitted |
 | Bookings | `booking/`: `ndis-booking`, `over65-booking`, `org-representative-booking`, `recurring-booking` | Create bookings by client type, recurring with linked bookings |
 | Booking actions | `booking-actions/`: `duplicate-ndis-booking`, `cancel-booking`, `update-appointment-date`, `assign-interpreter` | Duplicate, cancel (No Charge), change date, assign interpreter |
+| Interpreter lifecycle | `booking-actions/interpreter-lifecycle.spec.ts` | 6 tests on one fresh booking: Save disabled until something is staged, invite (In Progress), decline, assign (Allocated), Auto Invite replaces Assign when no slot is open, unassign (back to In Progress) |
+| Cancel and undo | `booking-actions/cancel-undo.spec.ts` | 7 tests on one fresh booking: Back to job, 48-hour No Charge hint (VIC venue), no reason refused, Cancelled Chargeable with an "other" reason, Undo, Unable to Service, Undo |
 | Signup | `signup/`: `signup-ndis-client`, `signup-over65-client`, `signup-organisation` | Register each account type |
 | Signup (negative) | `signup/signup-negative.spec.ts` | 6 NDIS cases: empty form, password mismatch, short mobile, bad email, weak password, duplicate email |
-| Interpreter invite | `interpreter-invite/dcd-224-invited-interpreter-recommended.spec.ts` | 8 tests, see below |
+| Interpreter invite | `interpreter-invite/dcd-224-invited-interpreter-recommended.spec.ts` | 9 tests, see below |
 
 ### Interpreter invite: invited interpreters with Recommended ON
 
@@ -28,6 +30,7 @@ Automation suite for Auslan Digital Services (canary): 66 tests across 17 spec f
 | 6 | Search returns the invited interpreter, not unrelated ones |
 | 7 | Bulk invite keeps every selected interpreter listed |
 | 8 | Rapid toggling (8 clicks) leaves no missing or duplicate rows |
+| 9 (TC14) | An interpreter invited from the OFF list who fails a Recommended filter stays listed when it is turned ON. **Marked `test.fail()`: known DCD-224 defect** (on canary the interpreter is hidden). The interpreter is picked at run time; the test skips if none on the first OFF page fails a filter |
 
 Each group creates a fresh booking, so it does not depend on leftover data.
 
@@ -92,6 +95,8 @@ src/
 - Open bookings from the dashboard (Global DSQ service). Opening a booking URL directly resets the state filter to NSW and the Recommended list comes back empty.
 - Inviting an interpreter is staged by **Invite** and only sent when the booking is **Save**d.
 - `booking/recurring-booking.spec.ts` has been seen to fail once and pass on retry (linked-bookings list timing).
+- Every suite booking uses the same slot (1:30-2:10 PM, two months out), so a fixed interpreter can show as "booked" because of an earlier run. The lifecycle spec picks interpreters with no relationship to the booking at run time and cancels its booking (No Charge) afterwards.
+- `openNewestBooking` sorts by the Job header until the list was fetched with `sort=job&direction=desc`. Several bookings share a start time, so the default start-time order can look "newest first" by chance.
 
 ## CI
 

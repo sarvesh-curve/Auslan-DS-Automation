@@ -1,7 +1,14 @@
-import { Page } from '@playwright/test';
+import { expect, Page } from '@playwright/test';
 
 export class BasePage {
+  private static readonly TOAST = 'div.notification__text';
+
   constructor(protected readonly page: Page) {}
+
+  /** Success toasts hide after 3.5 s, so call this straight after the action. */
+  async expectToast(text: string | RegExp): Promise<void> {
+    await expect(this.page.locator(BasePage.TOAST)).toContainText(text);
+  }
 
   async navigateTo(url: string): Promise<void> {
     await this.page.goto(url);

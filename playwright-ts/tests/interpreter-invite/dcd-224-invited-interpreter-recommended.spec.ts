@@ -90,6 +90,55 @@ test.describe.serial('DCD-224 invited interpreter with Recommended ON', () => {
   });
 });
 
+// The Recommended filter has no rule that keeps invited interpreters in, so one
+// invited from the OFF list who fails a filter (language, gender, state, skill...)
+// is the case most likely to vanish. The outsider is found at run time: on the
+// OFF list but returned by nothing when searched for by name with Recommended ON.
+test.describe.serial('DCD-224 interpreter outside the Recommended filters', () => {
+  let page: Page;
+  let invitePage: InterpreterInvitePage;
+
+  test.beforeAll(async ({ browser }) => {
+    page = await browser.newPage();
+    await loginAndCreateBooking(page);
+    invitePage = await openNewestBooking(page);
+  });
+
+  test.afterAll(async () => {
+    await page.close();
+  });
+
+  test('TC14 interpreter invited with Recommended OFF stays listed when it is turned ON', async () => {
+    // Known defect, seen on canary 2026-12-22 (booking 264702): a QLD interpreter
+    // invited to a VIC onsite booking is hidden once Recommended is ON. Remove
+    // test.fail() when the API keeps allocated interpreters in the list.
+    test.fail(true, 'DCD-224: invited interpreters that fail a Recommended filter are hidden');
+    await invitePage.setRecommended(false);
+    const candidates = await invitePage.availableInterpreters(10);
+
+    await invitePage.setRecommended(true);
+    let outsider: string | undefined;
+    for (const name of candidates) {
+      await invitePage.search(name);
+      if ((await invitePage.count(name)) === 0) {
+        outsider = name;
+        break;
+      }
+    }
+    await invitePage.clearSearch();
+    test.skip(!outsider, 'Every available interpreter on the OFF list also passes the Recommended filters');
+
+    await invitePage.setRecommended(false);
+    await invitePage.search(outsider!);
+    await invitePage.invite([outsider!]);
+    await invitePage.clearSearch();
+
+    await invitePage.setRecommended(true);
+    await invitePage.search(outsider!);
+    await expectInvitedOnce(invitePage, outsider!);
+  });
+});
+
 test.describe.serial('DCD-224 bulk invite', () => {
   let page: Page;
   let invitePage: InterpreterInvitePage;
