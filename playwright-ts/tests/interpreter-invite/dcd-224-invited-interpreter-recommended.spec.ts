@@ -18,6 +18,15 @@ async function loadNames(page: Page): Promise<void> {
   [FIRST, SECOND, THIRD] = ALL;
 }
 
+/** Skip (not fail) the block while the first three accounts are not all in the Recommended list. */
+async function skipUnlessFirstThreeListed(invitePage: InterpreterInvitePage): Promise<void> {
+  const listed = await invitePage.listedFrom([FIRST, SECOND, THIRD]);
+  test.skip(
+    listed.length < 3,
+    `Needs the first 3 TEST_INTERPRETER_EMAILS interpreters in the Recommended list, found ${listed.length} (unverified or disabled accounts are not listed)`,
+  );
+}
+
 async function expectInvitedOnce(invitePage: InterpreterInvitePage, name: string) {
   await expect.poll(() => invitePage.count(name)).toBe(1);
   expect(await invitePage.hasStatusIcon(name)).toBe(true);
@@ -34,6 +43,7 @@ test.describe.serial('DCD-224 invited interpreter with Recommended ON', () => {
     await loadNames(page);
     invitePage = await openNewestBooking(page);
     await invitePage.setRecommended(true);
+    await skipUnlessFirstThreeListed(invitePage);
   });
 
   test.afterAll(async () => {
@@ -105,7 +115,7 @@ test.describe.serial('DCD-224 invited interpreter with Recommended ON', () => {
 // The Recommended filter has no rule that keeps invited interpreters in, so one
 // invited from the OFF list who fails a filter (language, gender, state, skill...)
 // is the case most likely to vanish. The outsider is found at run time among
-// TEST_INTERPRETER_EMAILS: one that returns nothing when searched with Recommended ON.
+// TEST_INTERPRETER_EMAILS: listed with Recommended OFF, but not found by search with it ON.
 test.describe.serial('DCD-224 interpreter outside the Recommended filters', () => {
   let page: Page;
   let invitePage: InterpreterInvitePage;
@@ -122,11 +132,19 @@ test.describe.serial('DCD-224 interpreter outside the Recommended filters', () =
   });
 
   test('TC14 interpreter invited with Recommended OFF stays listed when it is turned ON', async () => {
-    // The outsider must be one of our test interpreters: one that shows with Recommended OFF but
-    // fails a Recommended filter for this booking (e.g. a test account in another state).
+    // The outsider must be one of our test interpreters that is listed with Recommended OFF
+    // (so verified and enabled) but fails a Recommended filter for this booking (e.g. based in another state).
+    await invitePage.setRecommended(false);
+    const eligible: string[] = [];
+    for (const name of ALL) {
+      await invitePage.search(name);
+      if ((await invitePage.count(name)) === 1) eligible.push(name);
+    }
+    await invitePage.clearSearch();
+
     await invitePage.setRecommended(true);
     let outsider: string | undefined;
-    for (const name of ALL) {
+    for (const name of eligible) {
       await invitePage.search(name);
       if ((await invitePage.count(name)) === 0) {
         outsider = name;
@@ -134,7 +152,7 @@ test.describe.serial('DCD-224 interpreter outside the Recommended filters', () =
       }
     }
     await invitePage.clearSearch();
-    test.skip(!outsider, 'No TEST_INTERPRETER_EMAILS interpreter fails the Recommended filters for this booking');
+    test.skip(!outsider, 'No listed TEST_INTERPRETER_EMAILS interpreter fails the Recommended filters for this booking');
 
     await invitePage.setRecommended(false);
     await invitePage.search(outsider!);
@@ -163,6 +181,7 @@ test.describe.serial('DCD-224 bulk invite', () => {
     await loadNames(page);
     invitePage = await openNewestBooking(page);
     await invitePage.setRecommended(true);
+    await skipUnlessFirstThreeListed(invitePage);
   });
 
   test.afterAll(async () => {

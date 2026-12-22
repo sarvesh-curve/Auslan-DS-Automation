@@ -33,7 +33,15 @@ test.describe.serial('Interpreter lifecycle on a booking', () => {
     details = new BookingDetailsPage(page);
     await invitePage.setRecommended(true);
 
-    const picked = await invitePage.availableInterpreters(await testInterpreterNames(page), 3);
+    const pool = await testInterpreterNames(page);
+    // Skip (not fail) while our accounts are not set up: unverified or disabled ones are not listed.
+    const listed = await invitePage.listedFrom(pool);
+    test.skip(
+      listed.length < 3,
+      `Needs 3 TEST_INTERPRETER_EMAILS interpreters in the Recommended list, found ${listed.length}`,
+    );
+    // Listed but greyed out or already related to this booking is a real problem: fail.
+    const picked = await invitePage.availableInterpreters(pool, 3);
     if (picked.length < 3) {
       throw new Error(
         `Need 3 available TEST_INTERPRETER_EMAILS interpreters in the Recommended list, found ${picked.length}: ${picked.join(', ')}`,

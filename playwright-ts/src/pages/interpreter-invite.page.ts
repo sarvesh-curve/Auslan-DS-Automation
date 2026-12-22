@@ -95,6 +95,11 @@ export class InterpreterInvitePage extends BasePage {
     );
   }
 
+  /** Which of `pool` are listed on the current page (in list order). */
+  async listedFrom(pool: string[]): Promise<string[]> {
+    return (await this.names()).filter((name) => pool.includes(name));
+  }
+
   async count(name: string): Promise<number> {
     return this.row(name).count();
   }
