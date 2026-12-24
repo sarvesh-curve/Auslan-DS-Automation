@@ -6,10 +6,11 @@ test.describe('Login', () => {
   test('user can login successfully with valid credentials', async ({ page }) => {
     await page.goto(env.appUrl);
 
-    const loginPage = new LoginPage(page);
-    const dashboardPage = await loginPage.loginWithDefaultCredentials();
+    await new LoginPage(page).loginWithDefaultCredentials();
 
-    const pageTitle = await dashboardPage.getPageTitle();
-    expect(pageTitle).toBeTruthy();
+    // Every role lands on the Bookings list (#/dashboard only redirects there).
+    await expect(page).toHaveURL(/#\/booking-management/, { timeout: 30_000 });
+    await expect(page.locator('#lnkProfile')).toBeVisible();
+    await expect(page.locator("button[name='login_user']")).toHaveCount(0);
   });
 });

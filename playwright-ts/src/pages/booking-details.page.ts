@@ -10,10 +10,6 @@ export class BookingDetailsPage extends BasePage {
   private static readonly TERMS_AND_CONDITION = "Label[name='tnc']";
   private static readonly JOB_NUMBER = "td[data-title='JOB NUMBER']";
   private static readonly DATE = "td[data-title='DATE']";
-  private static readonly INTERPRETER_SEARCH = '#search';
-  private static readonly FIRST_INTERPRETER = "td:has-text('Sarvesh Interpreter')";
-  private static readonly ASSIGN_BUTTON = "button[name='assignBtn'], button.assign-btn";
-  private static readonly SAVE_BUTTON = "button[name='saveBtn']";
 
   constructor(page: Page) {
     super(page);
@@ -23,67 +19,6 @@ export class BookingDetailsPage extends BasePage {
     const bookingDetailsLink = this.page.getByText('Booking details');
     await bookingDetailsLink.waitFor();
     await bookingDetailsLink.click();
-    return this;
-  }
-
-  async searchInterpreter(): Promise<this> {
-    await this.waitForTimeout(SHORT_WAIT);
-    await this.clickElement(BookingDetailsPage.INTERPRETER_SEARCH);
-    await this.fillElement(BookingDetailsPage.INTERPRETER_SEARCH, 'Sarvesh');
-    await this.pressKey('Enter');
-    return this;
-  }
-
-  async selectInterpreter(): Promise<this> {
-    await this.waitForTimeout(MEDIUM_WAIT);
-    await this.waitForElement(BookingDetailsPage.FIRST_INTERPRETER);
-    const row = this.page
-      .locator('table tbody tr', { hasText: 'Sarvesh Interpreter' })
-      .first();
-    const cb = row.locator('md-checkbox').first();
-    await cb.scrollIntoViewIfNeeded();
-    await cb.click();
-    return this;
-  }
-
-  async assignInterpreter(): Promise<this> {
-    await this.waitForTimeout(MEDIUM_WAIT);
-
-    const labelledAssign = this.page.locator('button').filter({ hasText: /^Assign$/ });
-    const inviteAssign = this.page
-      .locator('h2, h3, [role="heading"]')
-      .filter({ hasText: 'Invite Interpreters' })
-      .locator('button')
-      .first();
-
-    const clickAssign = async (locator: ReturnType<Page['locator']>) => {
-      await locator.scrollIntoViewIfNeeded().catch(() => undefined);
-      await expect(locator).toBeEnabled();
-      await locator.click();
-    };
-
-    if (await labelledAssign.count()) {
-      await clickAssign(labelledAssign.first());
-    } else if (await inviteAssign.count()) {
-      await clickAssign(inviteAssign);
-    } else {
-      await clickAssign(
-        this.page.locator('button').filter({ hasText: /Assign/i }).first(),
-      );
-    }
-
-    await this.waitForTimeout(MEDIUM_WAIT);
-    const saveBtn = this.page.locator(BookingDetailsPage.SAVE_BUTTON);
-    if (await saveBtn.isEnabled().catch(() => false)) {
-      await saveBtn.scrollIntoViewIfNeeded();
-      await this.waitForTimeout(MEDIUM_WAIT);
-      await saveBtn.click();
-      await this.waitForTimeout(MEDIUM_WAIT);
-    }
-
-    const assignedInterpreter = this.page.locator("a:has-text('Sarvesh Interpreter')");
-    await assignedInterpreter.first().waitFor();
-    await expect(assignedInterpreter.first()).toBeVisible();
     return this;
   }
 

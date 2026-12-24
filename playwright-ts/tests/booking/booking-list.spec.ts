@@ -65,8 +65,7 @@ test.describe('Bookings list', () => {
       const hasLinked = (await page.locator('td.bookingID span.linkId a').count()) > 0;
       test.skip(!hasLinked, 'No linked booking on the first page for the suite client');
 
-      // Not clickFirstBookingLinkId(): it expects the "Displaying" text, which is
-      // hidden when the linked group is small.
+      // Don't wait for the "Displaying" text: it is hidden when the linked group is small.
       const link = page.locator('td.bookingID span.linkId a').first();
       const linkId = (await link.innerText()).trim();
       const refreshed = page.waitForResponse(

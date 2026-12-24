@@ -1,10 +1,15 @@
 import { test, expect } from '@playwright/test';
 import { env } from '../../src/config/env';
 import { LoginPage } from '../../src/pages/login.page';
+import { sortJobsDescending } from '../../src/utils/booking-flow';
 import {
   generateTwoMonthsFifteenDaysFutureDate,
   generateTwoMonthsFutureDate,
 } from '../../src/utils/test-data';
+
+// Recurring defaults to Weekly (web booking.entity.ts). A start date and an end date 15 days
+// later give occurrences on day 0, 7 and 14: three bookings sharing one link id.
+const EXPECTED_OCCURRENCES = 3;
 
 test.describe('Recurring Booking', () => {
   test('create a recurring NDIS booking and verify linked bookings', async ({
@@ -45,9 +50,26 @@ test.describe('Recurring Booking', () => {
 
     expect(await bookingPage.isBookingCreatedSuccessfully()).toBe(true);
 
+    // The newest job is the last occurrence of this series; its link id groups the series.
     await dashboardPage.prepareClientBookings();
-    await dashboardPage.sortLinkBookingsByDescendingOrder();
-    await dashboardPage.getFirstBookingLinkId();
-    await dashboardPage.clickFirstBookingLinkId();
+    await sortJobsDescending(page);
+    const link = page.locator('tbody tr').first().locator('td.bookingID span.linkId a');
+    await expect(link, 'the new booking has a link id').toHaveCount(1);
+    const linkId = (await link.innerText()).trim();
+
+    const filtered = page.waitForResponse(
+      (r) => decodeURIComponent(r.url()).includes(`filter[booking_ids]=${linkId}`) && r.ok(),
+    );
+    await link.click();
+    await filtered;
+
+    await expect
+      .poll(async () => (await dashboardPage.columnValues('Job')).length)
+      .toBe(EXPECTED_OCCURRENCES);
+    const jobs = await dashboardPage.columnValues('Job');
+    expect(jobs.every((job) => job.includes(linkId)), `every row carries link id ${linkId}`).toBe(true);
+    // Each occurrence is on its own day.
+    const dates = await dashboardPage.columnValues('Date');
+    expect(new Set(dates).size).toBe(EXPECTED_OCCURRENCES);
   });
 });

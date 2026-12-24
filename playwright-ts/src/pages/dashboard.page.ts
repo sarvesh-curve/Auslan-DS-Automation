@@ -1,4 +1,4 @@
-import { expect, Page } from '@playwright/test';
+import { Page } from '@playwright/test';
 import { CLIENT_NAME, MEDIUM_WAIT, SHORT_WAIT } from '../constants';
 import { BasePage } from './base.page';
 import { BookingDetailsPage } from './booking-details.page';
@@ -58,69 +58,11 @@ export class DashboardPage extends BasePage {
     return this;
   }
 
-  async sortBookingsByDescendingOrder(): Promise<this> {
-    const descOrder = this.page.getByText('Job', { exact: true });
-    await descOrder.click();
-    await this.page.locator(DashboardPage.WAIT_FOR_ORG_NAME).first().waitFor();
-
-    await Promise.all([
-      this.page.waitForResponse(
-        (response) =>
-          response.url().includes('/api/v1/bookings') &&
-          response.url().includes('sort=job') &&
-          response.url().includes('direction=desc') &&
-          response.status() === 200,
-      ),
-      descOrder.click(),
-    ]);
-
-    await this.waitForTimeout(MEDIUM_WAIT);
-    return this;
-  }
-
-  async sortLinkBookingsByDescendingOrder(): Promise<void> {
-    await this.waitForTimeout(SHORT_WAIT);
-    const descOrder = this.page.getByText('Job', { exact: true });
-    await descOrder.dblclick();
-    await this.page.locator(DashboardPage.WAIT_FOR_ORG_NAME).first().waitFor();
-
-    await Promise.all([
-      this.page.waitForResponse(
-        (response) =>
-          response.url().includes('/api/v1/bookings') &&
-          response.url().includes('sort=job') &&
-          response.url().includes('direction=desc') &&
-          response.status() === 200,
-      ),
-      descOrder.click(),
-    ]);
-
-    await this.waitForTimeout(SHORT_WAIT);
-  }
-
   async selectFirstBooking(): Promise<BookingDetailsPage> {
     const firstBookingCell = this.page.locator('tbody tr').first().locator('td').nth(3);
     await firstBookingCell.click();
     await this.waitForTimeout(MEDIUM_WAIT);
     return new BookingDetailsPage(this.page);
-  }
-
-  async getFirstBookingId(): Promise<string> {
-    return this.page.locator('tbody tr').first().locator('td').nth(1).innerText();
-  }
-
-  async getFirstBookingLinkId(): Promise<string> {
-    const firstBookingLink = this.page.locator('td.bookingID span.linkId a').first();
-    return (await firstBookingLink.innerText()).trim();
-  }
-
-  async clickFirstBookingLinkId(): Promise<string> {
-    const firstBookingLink = this.page.locator('td.bookingID span.linkId a').first();
-    const bookingNo = (await firstBookingLink.innerText()).trim();
-    await firstBookingLink.click();
-    await this.waitForTimeout(SHORT_WAIT);
-    await expect(this.page.getByText(/Displaying .* Bookings/i)).toBeVisible();
-    return bookingNo;
   }
 
   private isBookingsResponse(fragment: string) {
