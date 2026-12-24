@@ -93,9 +93,14 @@ export class BookingPage extends BasePage {
         break;
       }
       // Only an explicit "next" control; day cells are links too, so never guess by index
-      const next = root
-        .locator('th.next, .next, [aria-label*="next" i], [title*="next" i]')
+      // Bootstrap datepicker ("next"), PrimeNG p-calendar ("ui-/p-datepicker-next"), or else PrimeNG's
+      // header block above the table: prev and next are its two icon-only links, next second.
+      let next = root
+        .locator('th.next, .next, .ui-datepicker-next, .p-datepicker-next, [aria-label*="next" i], [title*="next" i]')
         .first();
+      if (!(await next.isVisible().catch(() => false))) {
+        next = calendar.locator('xpath=preceding-sibling::*[1]').locator('a').nth(1);
+      }
       if (!(await next.isVisible().catch(() => false))) {
         throw new Error(`Calendar has no visible next-month control while looking for ${targetHeader}`);
       }
