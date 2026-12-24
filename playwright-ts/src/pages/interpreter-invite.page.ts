@@ -214,6 +214,16 @@ export class InterpreterInvitePage extends BasePage {
     return src.split('/').pop() ?? '';
   }
 
+  /** Km column (td 6): empty or "-" until Calculate Distance has run for this interpreter. */
+  async distance(name: string): Promise<string> {
+    return ((await (await this.listedRow(name)).locator('td').nth(6).innerText()) ?? '').trim();
+  }
+
+  /** Booking History table (Admin/BO), rows newest first as rendered. */
+  historyRows(): Locator {
+    return this.page.locator('#changes-history tbody tr');
+  }
+
   /** The "Auslan 1 : <name | To be filled>" slot lines above the list. */
   slots(): Locator {
     return this.page.locator(InterpreterInvitePage.SLOTS);
