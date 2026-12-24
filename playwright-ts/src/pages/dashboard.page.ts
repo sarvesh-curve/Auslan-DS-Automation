@@ -1,4 +1,4 @@
-import { expect, Page } from '@playwright/test';
+import { Page } from '@playwright/test';
 import { CLIENT_NAME, MEDIUM_WAIT, SHORT_WAIT } from '../constants';
 import { BasePage } from './base.page';
 import { BookingDetailsPage } from './booking-details.page';
@@ -58,46 +58,6 @@ export class DashboardPage extends BasePage {
     return this;
   }
 
-  async sortBookingsByDescendingOrder(): Promise<this> {
-    const descOrder = this.page.getByText('Job', { exact: true });
-    await descOrder.click();
-    await this.page.locator(DashboardPage.WAIT_FOR_ORG_NAME).first().waitFor();
-
-    await Promise.all([
-      this.page.waitForResponse(
-        (response) =>
-          response.url().includes('/api/v1/bookings') &&
-          response.url().includes('sort=job') &&
-          response.url().includes('direction=desc') &&
-          response.status() === 200,
-      ),
-      descOrder.click(),
-    ]);
-
-    await this.waitForTimeout(MEDIUM_WAIT);
-    return this;
-  }
-
-  async sortLinkBookingsByDescendingOrder(): Promise<void> {
-    await this.waitForTimeout(SHORT_WAIT);
-    const descOrder = this.page.getByText('Job', { exact: true });
-    await descOrder.dblclick();
-    await this.page.locator(DashboardPage.WAIT_FOR_ORG_NAME).first().waitFor();
-
-    await Promise.all([
-      this.page.waitForResponse(
-        (response) =>
-          response.url().includes('/api/v1/bookings') &&
-          response.url().includes('sort=job') &&
-          response.url().includes('direction=desc') &&
-          response.status() === 200,
-      ),
-      descOrder.click(),
-    ]);
-
-    await this.waitForTimeout(SHORT_WAIT);
-  }
-
   async selectFirstBooking(): Promise<BookingDetailsPage> {
     const firstBookingCell = this.page.locator('tbody tr').first().locator('td').nth(3);
     await firstBookingCell.click();
@@ -105,22 +65,63 @@ export class DashboardPage extends BasePage {
     return new BookingDetailsPage(this.page);
   }
 
-  async getFirstBookingId(): Promise<string> {
-    return this.page.locator('tbody tr').first().locator('td').nth(1).innerText();
+  private isBookingsResponse(fragment: string) {
+    return (r: { url(): string; ok(): boolean }) =>
+      r.url().includes('/api/v1/bookings?') && decodeURIComponent(r.url()).includes(fragment) && r.ok();
   }
 
-  async getFirstBookingLinkId(): Promise<string> {
-    const firstBookingLink = this.page.locator('td.bookingID span.linkId a').first();
-    return (await firstBookingLink.innerText()).trim();
+  /** Text of one column for every row on the page, found by its header label. */
+  async columnValues(header: string): Promise<string[]> {
+    const index = await this.page
+      .locator('table thead th')
+      .evaluateAll(
+        (ths, label) => ths.findIndex((th) => (th.querySelector('span.order')?.textContent ?? '').trim() === label),
+        header,
+      );
+    if (index < 0) throw new Error(`No "${header}" column in the bookings list`);
+    return this.page
+      .locator('tbody tr')
+      .evaluateAll(
+        (rows, i) => rows.map((r) => (r.querySelectorAll('td')[i]?.textContent ?? '').replace(/\s+/g, ' ').trim()),
+        index,
+      );
   }
 
-  async clickFirstBookingLinkId(): Promise<string> {
-    const firstBookingLink = this.page.locator('td.bookingID span.linkId a').first();
-    const bookingNo = (await firstBookingLink.innerText()).trim();
-    await firstBookingLink.click();
-    await this.waitForTimeout(SHORT_WAIT);
-    await expect(this.page.getByText(/Displaying .* Bookings/i)).toBeVisible();
-    return bookingNo;
+  async jobIds(): Promise<string[]> {
+    return (await this.columnValues('Job')).map((t) => t.split(' ')[0]);
+  }
+
+  /** Types into the Job filter; it applies on blur. */
+  async filterByJobIds(value: string): Promise<this> {
+    const input = this.page.locator("input[name='booking_ids']");
+    const refreshed = this.page.waitForResponse(this.isBookingsResponse(`filter[booking_ids]=${value}`));
+    await input.fill(value);
+    await input.blur();
+    await refreshed;
+    await this.waitForTimeout(MEDIUM_WAIT);
+    return this;
+  }
+
+  async filterByMethod(label: 'On Site' | 'VRI'): Promise<this> {
+    const refreshed = this.page.waitForResponse(this.isBookingsResponse('filter[method_type]='));
+    await this.page.locator('ul#method > li > a').first().click();
+    await this.page.locator('ul#method ul.menu li a', { hasText: label }).click();
+    await refreshed;
+    await this.waitForTimeout(MEDIUM_WAIT);
+    return this;
+  }
+
+  async setPageSize(size: '10' | '20' | '30' | '40' | '50'): Promise<this> {
+    const refreshed = this.page.waitForResponse(this.isBookingsResponse(`per_page=${size}`));
+    await this.page.locator('.pagination .dropup .dropbtn').click();
+    await this.page.locator('.pagination .dropup-content a', { hasText: new RegExp(`^${size}$`) }).click();
+    await refreshed;
+    await this.waitForTimeout(MEDIUM_WAIT);
+    return this;
+  }
+
+  displayText() {
+    return this.page.locator('#displayTxt');
   }
 
   /** Shared dashboard prep used by cancel / duplicate / assign / update flows. */

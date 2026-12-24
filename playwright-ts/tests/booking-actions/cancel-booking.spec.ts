@@ -1,23 +1,16 @@
 import { test } from '@playwright/test';
-import {
-  STATUS_CANCELLED_NO_CHARGE,
-  STATUS_REQUESTED,
-} from '../../src/constants';
-import { env } from '../../src/config/env';
-import { LoginPage } from '../../src/pages/login.page';
+import { STATUS_CANCELLED_NO_CHARGE, STATUS_REQUESTED } from '../../src/constants';
+import { BookingDetailsPage } from '../../src/pages/booking-details.page';
+import { loginAndCreateBooking, openNewestBooking } from '../../src/utils/booking-flow';
 
+// Cancels a booking it creates itself, so no one else's booking is touched.
 test.describe('Cancel Booking', () => {
   test('cancel a booking and verify Cancelled No Charge status', async ({ page }) => {
-    await page.goto(env.appUrl);
+    await loginAndCreateBooking(page);
+    await openNewestBooking(page);
 
-    const loginPage = new LoginPage(page);
-    const dashboardPage = await loginPage.loginWithDefaultCredentials();
-
-    await dashboardPage.prepareClientBookings();
-    await dashboardPage.selectBookingStatus(STATUS_REQUESTED);
-    await dashboardPage.sortBookingsByDescendingOrder();
-
-    const bookingDetailsPage = await dashboardPage.selectFirstBooking();
+    const bookingDetailsPage = new BookingDetailsPage(page);
+    await bookingDetailsPage.verifyBookingStatus(STATUS_REQUESTED);
     await bookingDetailsPage.clickCancelBooking();
     await bookingDetailsPage.verifyBookingStatus(STATUS_CANCELLED_NO_CHARGE);
   });

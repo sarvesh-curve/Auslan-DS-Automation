@@ -44,7 +44,7 @@ async function requireJobNumbers(page: Page): Promise<number[]> {
  * Job header (it toggles asc/desc and the choice survives in-app navigation)
  * until the list was fetched with sort=job&direction=desc and is descending.
  */
-async function sortJobsDescending(page: Page): Promise<void> {
+export async function sortJobsDescending(page: Page): Promise<void> {
   const header = page.getByText('Job', { exact: true });
   for (let attempt = 0; attempt < 3; attempt++) {
     const oldRow = await page.locator('tbody tr').first().elementHandle();

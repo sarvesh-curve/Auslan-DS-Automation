@@ -1,52 +1,49 @@
 import { test, expect } from '@playwright/test';
-import { STATUS_REQUESTED } from '../../src/constants';
-import { env } from '../../src/config/env';
-import { LoginPage } from '../../src/pages/login.page';
-import { generateTwoMonthsFutureDate } from '../../src/utils/test-data';
+import { BookingDetailsPage } from '../../src/pages/booking-details.page';
+import { loginAndCreateBooking, openNewestBooking } from '../../src/utils/booking-flow';
+import { generateFutureDate, generateTwoMonthsFutureDate } from '../../src/utils/test-data';
 
+const MONTHS: Record<string, number> = {
+  Jan: 0, Feb: 1, Mar: 2, Apr: 3, May: 4, Jun: 5,
+  Jul: 6, Aug: 7, Sep: 8, Oct: 9, Nov: 10, Dec: 11,
+};
+
+/** "Tue Feb 23rd 27"-style Date cell to dd/MM/yyyy. */
+function toDdMmYyyy(cell: string): string {
+  const match = cell.replace(/(\d+)(st|nd|rd|th)/, '$1').trim().match(/\w+\s+(\w+)\s+(\d+)\s+(\d+)/);
+  expect(match, `unexpected Date cell "${cell}"`).toBeTruthy();
+  const pad = (n: number) => String(n).padStart(2, '0');
+  let year = Number(match![3]);
+  if (year < 100) year += 2000;
+  return `${pad(Number(match![2]))}/${pad(MONTHS[match![1]] + 1)}/${year}`;
+}
+
+// Creates its own booking (so no one else's booking is edited), moves it three days later,
+// then cancels it (No Charge).
 test.describe('Update Appointment Date', () => {
   test('update appointment date for an existing booking', async ({ page }) => {
-    const appointmentDate = generateTwoMonthsFutureDate();
+    const originalDate = generateTwoMonthsFutureDate();
+    const newDate = generateFutureDate(2, 3);
 
-    await page.goto(env.appUrl);
+    await loginAndCreateBooking(page);
+    await openNewestBooking(page);
+    const details = new BookingDetailsPage(page);
+    const bookingId = page.url().match(/booking-management\/(\d+)\//)?.[1] ?? '';
+    expect(bookingId, 'booking id in the URL').not.toBe('');
 
-    const loginPage = new LoginPage(page);
-    const dashboardPage = await loginPage.loginWithDefaultCredentials();
+    try {
+      expect(toDdMmYyyy(await details.getDate())).toBe(originalDate);
 
-    await dashboardPage.prepareClientBookings();
-    await dashboardPage.selectBookingStatus(STATUS_REQUESTED);
-    await dashboardPage.sortBookingsByDescendingOrder();
+      await details.clickBookingDetails();
+      await details.updateAppointmentDate(newDate);
+      await details.navigateToFinishPage();
 
-    const firstBookingId = (await dashboardPage.getFirstBookingId()).trim();
-    const bookingDetailsPage = await dashboardPage.selectFirstBooking();
-
-    await bookingDetailsPage.clickBookingDetails();
-    await bookingDetailsPage.updateAppointmentDate(appointmentDate);
-    await bookingDetailsPage.navigateToFinishPage();
-
-    const bookingNumber = (await bookingDetailsPage.getJobNumber()).trim();
-    // Job number cell can include link id suffix; compare primary id token
-    expect(bookingNumber).toContain(firstBookingId.split(/\s+/)[0]);
-
-    await page.waitForTimeout(3000);
-    const extractedDateText = await bookingDetailsPage.getDate();
-    expect(extractedDateText.length).toBeGreaterThan(0);
-
-    const cleanedDate = extractedDateText.replace(/(\d+)(st|nd|rd|th)/, '$1').trim();
-    const match = cleanedDate.match(/\w+\s+(\w+)\s+(\d+)\s+(\d+)/);
-    expect(match).toBeTruthy();
-
-    const months: Record<string, number> = {
-      Jan: 0, Feb: 1, Mar: 2, Apr: 3, May: 4, Jun: 5,
-      Jul: 6, Aug: 7, Sep: 8, Oct: 9, Nov: 10, Dec: 11,
-    };
-    const month = months[match![1]];
-    const day = Number(match![2]);
-    let year = Number(match![3]);
-    if (year < 100) year += 2000;
-
-    const pad = (n: number) => String(n).padStart(2, '0');
-    const formatted = `${pad(day)}/${pad(month + 1)}/${year}`;
-    expect(formatted).toBe(appointmentDate);
+      expect((await details.getJobNumber()).trim()).toContain(bookingId);
+      await expect.poll(async () => toDdMmYyyy(await details.getDate())).toBe(newDate);
+    } finally {
+      await details.clickCancelBooking().catch((error) => {
+        console.error(`Cleanup failed: booking ${bookingId} not cancelled.\n${error}`);
+      });
+    }
   });
 });

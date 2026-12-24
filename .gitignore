@@ -31,3 +31,6 @@ product/
 
 # Claude Code local settings
 .claude/settings.local.json
+
+# Local TestRail helper scripts (not committed)
+tools/

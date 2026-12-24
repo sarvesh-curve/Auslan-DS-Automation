@@ -1,19 +1,27 @@
 # Auslan DS — Playwright TypeScript
 
-Automation suite for Auslan Digital Services (canary): 80 tests across 19 spec files.
+Automation suite for Auslan Digital Services (canary): 144 tests across 28 spec files.
 
 ## Coverage
 
 | Area | Spec | Tests |
 |------|------|-------|
-| Auth | `auth/login.spec.ts` | Login with valid credentials |
+| Auth | `auth/login.spec.ts` | Login with valid credentials lands on the Bookings list with the profile menu shown |
 | Auth (negative) | `auth/auth-negative.spec.ts` | 14 tests: form validation, rejected credentials, signed-out redirects, logout + Back, login URL when signed in |
+| Session | `auth/session.spec.ts` | 7 tests: reset password message for an unregistered email, screen lock (`?screen-guard-test`) unlock and refresh-while-locked, return to `job-detail` after login (but not `booking-job`), change-password form checks without saving |
 | Role access | `auth/role-access.spec.ts` | 18 tests: New Booking, create booking by URL, User Management and Reports per role. A role without credentials is skipped |
 | Booking validation | `booking/booking-validation.spec.ts` | 8 tests: interpreter count limits, date range, end before start, required-field toast, note length, Terms not accepted. Nothing is submitted |
-| Bookings | `booking/`: `ndis-booking`, `over65-booking`, `org-representative-booking`, `recurring-booking` | Create bookings by client type, recurring with linked bookings |
-| Booking actions | `booking-actions/`: `duplicate-ndis-booking`, `cancel-booking`, `update-appointment-date`, `assign-interpreter` | Duplicate, cancel (No Charge), change date, assign interpreter |
+| Bookings list | `booking/booking-list.spec.ts` | 7 tests, read-only: Date From = today default, filter by job, state, method and link id, page size 20, Admin opens booking-job |
+| Booking warnings | `booking/booking-warnings.spec.ts` | 5 tests, nothing submitted: more-professionals, Long Booking and Non-Standard Hours warnings (BACK sends no create), online (VRI) step asks for technical details and needs a platform |
+| Bookings | `booking/`: `ndis-booking`, `over65-booking`, `org-representative-booking`, `recurring-booking` | Create bookings by client type. Recurring (weekly, start to start + 15 days) checks its link id groups exactly 3 bookings on different dates |
+| Booking actions | `booking-actions/`: `duplicate-ndis-booking`, `cancel-booking`, `update-appointment-date` | Each creates its own booking and cancels what it creates. Duplicate: the copy is a new job with the same client and date. Cancel: Requested to Cancelled No Charge. Change date: moves the booking 3 days and checks the new date |
 | Interpreter lifecycle | `booking-actions/interpreter-lifecycle.spec.ts` | 6 tests on one fresh booking: Save disabled until something is staged, invite (In Progress), decline, assign (Allocated), Auto Invite replaces Assign when no slot is open, unassign (back to In Progress) |
+| Interpreter response | `booking-actions/interpreter-response.spec.ts` | 4 tests on one fresh booking: two test interpreters are invited and sign in themselves. The invited one is asked "Do you want to do this job?", Back to job sends nothing, Decline shows Rejected (staff see Declined), Accept fills the slot (Allocated on both sides). Needs `TEST_INTERPRETER_PASSWORD` |
+| Invite panel | `booking-actions/invite-panel.spec.ts` | 4 tests on one fresh booking: History starts with the booking's creation; Calculate Distance does nothing with no one ticked, then warns, calculates and fills Km for a test interpreter; an invite adds an "Invitation - <name>" History row with State Invited |
+| Booking edit | `booking-actions/booking-edit.spec.ts` | 2 tests on an Allocated booking: no Recurring option on edit; changing start time asks "Important Fields Changed" and Back saves nothing |
 | Cancel and undo | `booking-actions/cancel-undo.spec.ts` | 7 tests on one fresh booking: Back to job, 48-hour No Charge hint (VIC venue), no reason refused, Cancelled Chargeable with an "other" reason, Undo, Unable to Service, Undo |
+| User Management | `user-management/user-management.spec.ts` | 29 tests, nothing saved. Admin: columns and default page size, page size 20, Type and Status filters, search (by the part of the email after "+": a full "+" email finds nothing, a known defect kept as an expected failure), the action menu on our test interpreter (listed, not clicked), New User menu, Create Booking Officer form, and form checks (terms box starts ticked; empty form, name, email, mobile, 9 password rules, confirm password). Any POST to the API fails a form test. Booking Officer: no Administrator in New User or the Type filter, and an admin account is not listed |
+| Skill Matrix | `user-management/skill-matrix.spec.ts` | 3 tests on the first test interpreter, nothing saved: heading and Save disabled, level 3 on every Aged Care type (the setup interpreter specs need), a change enables Save and Cancel discards it. Fails on any PUT |
 | Signup | `signup/`: `signup-ndis-client`, `signup-over65-client`, `signup-organisation` | Register each account type |
 | Signup (negative) | `signup/signup-negative.spec.ts` | 6 NDIS cases: empty form, password mismatch, short mobile, bad email, weak password, duplicate email |
 | Interpreter invite | `interpreter-invite/dcd-224-invited-interpreter-recommended.spec.ts` | 9 tests, see below |
@@ -60,7 +68,8 @@ npx playwright install chromium
 npm test                                   # whole suite, headless
 npm run test:headed                        # headed browser
 npm run test:auth                          # one area (also test:signup, test:booking,
-                                           #   test:booking-actions, test:interpreter-invite)
+                                           #   test:booking-actions, test:interpreter-invite, test:mail,
+                                           #   test:user-management)
 npx playwright test tests/auth/login.spec.ts   # one spec
 npm run report                             # open last HTML report
 ```
@@ -74,8 +83,11 @@ npm run report                             # open last HTML report
 | `SIGNUP_PASSWORD` | No | `TEST_PASSWORD` (password for accounts the signup specs create) |
 | `TEST_PHONE` | No | `0400000000` (placeholder mobile for signup/contact forms) |
 | `<ROLE>_EMAIL` / `<ROLE>_PASSWORD` | No | None. Logins for `auth/role-access.spec.ts`; `<ROLE>` is `ADMIN`, `BOOKING_OFFICER`, `INTERPRETER`, `ORG_REP` or `CLIENT` |
+| `AGENTMAIL_API_KEY` | No | None. Lets specs read the app's emails through AgentMail; email specs skip without it |
+| `AGENTMAIL_INBOX` | No | `auslan-ds-qa`. Shared inbox: a full address or a username (`<name>@agentmail.to`); created on first use if missing |
+| `CANARY_EMAIL_WORKS` | No | Unset. Set `true` to run the throwaway-account steps that wait for an email (skipped while canary isn't delivering email) |
 | `TEST_INTERPRETER_EMAILS` | No | None. Comma-separated emails of our own test interpreter accounts (see Test interpreters); interpreter specs skip without enough of them |
-| `TEST_INTERPRETER_PASSWORD` | No | None. Password of those accounts, only for signing in as them by hand |
+| `TEST_INTERPRETER_PASSWORD` | No | None. Password of those accounts. `interpreter-response.spec.ts` signs in as them and skips without it |
 | `API_URL` | No | Canary API (`src/constants.ts`). Used to look up test interpreters by email |
 | `HEADLESS` | No | `true` (set `false` for headed) |
 
@@ -90,8 +102,9 @@ tests/
   auth/                    # login, negative auth, role access
   signup/                  # account signups + negative signup
   booking/                 # create bookings + wizard validation
-  booking-actions/         # duplicate, cancel, change date, assign interpreter
+  booking-actions/         # duplicate, cancel, change date, edit, interpreter lifecycle and responses
   interpreter-invite/      # invited interpreters with Recommended ON
+  user-management/         # users list, New User menu, create-user form checks, skill matrix
 src/
   config/env.ts            # env + defaults
   constants.ts             # URLs, test user, messages, waits

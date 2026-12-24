@@ -12,6 +12,8 @@
     "test:booking": "playwright test tests/booking/",
     "test:booking-actions": "playwright test tests/booking-actions/",
     "test:interpreter-invite": "playwright test tests/interpreter-invite/",
+    "test:mail": "playwright test tests/mail/",
+    "test:user-management": "playwright test tests/user-management/",
     "report": "playwright show-report"
   },
   "devDependencies": {
